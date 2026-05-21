@@ -5,18 +5,21 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     enum LevelID {
         case level1
         case level2
+        case level3
 
         var sceneFileName: String {
             switch self {
             case .level1: return "GameScene"
             case .level2: return "GameScene2"
+            case .level3: return "GameScene3"
             }
         }
 
         var next: LevelID? {
             switch self {
             case .level1: return .level2
-            case .level2: return nil
+            case .level2: return .level3
+            case .level3: return nil
             }
         }
     }

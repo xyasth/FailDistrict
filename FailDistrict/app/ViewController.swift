@@ -10,6 +10,7 @@ class ViewController: NSViewController {
         super.viewDidLoad()
         
         if let scene = GameScene(fileNamed: "GameScene") {
+            scene.levelID = .level1
             
             scene.scaleMode = .aspectFill
             

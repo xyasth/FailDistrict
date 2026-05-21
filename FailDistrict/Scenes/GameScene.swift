@@ -2,6 +2,25 @@ import SpriteKit
 import GameplayKit
 
 class GameScene: SKScene, SKPhysicsContactDelegate {
+    enum LevelID {
+        case level1
+        case level2
+
+        var sceneFileName: String {
+            switch self {
+            case .level1: return "GameScene"
+            case .level2: return "GameScene2"
+            }
+        }
+
+        var next: LevelID? {
+            switch self {
+            case .level1: return .level2
+            case .level2: return nil
+            }
+        }
+    }
+
     enum GameState {
         case playing
         case dead
@@ -31,6 +50,8 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     
     // State game sederhana
     private var gameState: GameState = .playing
+    private var isTransitioningLevel = false
+    var levelID: LevelID = .level1
     
     override func didMove(to view: SKView) {
         physicsWorld.contactDelegate = self
@@ -44,6 +65,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         setupMonitorDropEntities()
         setupCamera()
         setupHoles()
+        setupLevelExit()
     }
     
     private func parseLevelFromSKS() {
@@ -189,6 +211,26 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
             }
         }
     }
+
+    private func setupLevelExit() {
+        guard let exitNode = childNode(withName: "//level_exit") else { return }
+
+        if exitNode.physicsBody == nil {
+            if let exitSprite = exitNode as? SKSpriteNode {
+                exitSprite.physicsBody = SKPhysicsBody(rectangleOf: exitSprite.size)
+            } else {
+                let bodySize = CGSize(width: max(exitNode.frame.width, 32), height: max(exitNode.frame.height, 120))
+                exitNode.physicsBody = SKPhysicsBody(rectangleOf: bodySize)
+            }
+        }
+
+        exitNode.physicsBody?.isDynamic = false
+        exitNode.physicsBody?.affectedByGravity = false
+        exitNode.physicsBody?.allowsRotation = false
+        exitNode.physicsBody?.categoryBitMask = PhysicsCategory.levelExit
+        exitNode.physicsBody?.collisionBitMask = PhysicsCategory.none
+        exitNode.physicsBody?.contactTestBitMask = PhysicsCategory.player
+    }
     
     override func keyDown(with event: NSEvent) {
         // R untuk restart setelah mati
@@ -324,6 +366,33 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         return false
     }
 
+    private func handleLevelExitContact(_ maskA: UInt32, _ maskB: UInt32) -> Bool {
+        guard hasPair(maskA, maskB, PhysicsCategory.player, PhysicsCategory.levelExit) else { return false }
+        transitionToNextLevel()
+        return true
+    }
+
+    private func makeScene(for level: LevelID) -> GameScene? {
+        guard let scene = GameScene(fileNamed: level.sceneFileName) else { return nil }
+        scene.scaleMode = self.scaleMode
+        scene.levelID = level
+        return scene
+    }
+
+    private func transitionToNextLevel() {
+        guard !isTransitioningLevel, gameState == .playing else { return }
+        guard let nextLevel = levelID.next, let view = self.view else { return }
+        guard let nextScene = makeScene(for: nextLevel) else { return }
+
+        isTransitioningLevel = true
+        playerControl?.isMovingLeft = false
+        playerControl?.isMovingRight = false
+        playerEntity.spriteNode.physicsBody?.velocity = .zero
+
+        let fadeTransition = SKTransition.fade(with: .black, duration: 1.0)
+        view.presentScene(nextScene, transition: fadeTransition)
+    }
+
     func didBegin(_ contact: SKPhysicsContact) {
         let maskA = contact.bodyA.categoryBitMask
         let maskB = contact.bodyB.categoryBitMask
@@ -344,6 +413,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         if handleTreeTriggerContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
         if handleFruitTriggerContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
         if handleMonitorTriggerContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
+        if handleLevelExitContact(maskA, maskB) { return }
         if handlePlayerHazardContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
         if handleFruitGroundContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
         _ = handleMonitorGroundContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB)
@@ -422,9 +492,8 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     
     private func restartScene() {
         guard let view = self.view else { return }
-        if let scene = GameScene(fileNamed: "GameScene") {
-            scene.scaleMode = self.scaleMode
-            view.presentScene(scene, transition: SKTransition.fade(withDuration: 0.25))
+        if let scene = makeScene(for: levelID) {
+            view.presentScene(scene, transition: SKTransition.fade(withDuration: 0.4))
         }
     }
 }

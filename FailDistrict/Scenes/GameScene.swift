@@ -492,7 +492,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     
     private func restartScene() {
         guard let view = self.view else { return }
-        if let scene = makeScene(for: levelID) {
+        if let scene = makeScene(for: .level1) {
             view.presentScene(scene, transition: SKTransition.fade(withDuration: 0.4))
         }
     }

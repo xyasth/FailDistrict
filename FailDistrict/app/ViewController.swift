@@ -9,18 +9,24 @@ class ViewController: NSViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         
-        if let scene = GameScene(fileNamed: "GameScene") {
-            scene.levelID = .level1
+        // Membuka MainMenuScene terlebih dahulu
+        if let scene = MainMenuScene(fileNamed: "MainMenuScene") {
             
             scene.scaleMode = .aspectFill
             
             if let view = self.skView {
                 view.presentScene(scene)
                 
-                view.ignoresSiblingOrder = false
+                // OPTIMASI RENDER
+                // Ubah menjadi 'true' agar urutan tumpukan gambar mutlak mengikuti nilai zPosition yang sudah kita atur (100, 200, dsb)
+                view.ignoresSiblingOrder = true
+                
                 view.showsFPS = true
                 view.showsNodeCount = true
-                view.showsPhysics = true
+                
+                // ESTETIKA UI
+                // Matikan garis hijau (x-ray) fisika agar tampilan Main Menu yang rapi tidak terganggu
+                view.showsPhysics = false
             }
         }
     }

@@ -20,4 +20,6 @@ struct PhysicsCategory {
     static let manhole: UInt32 = 0b1_0000_0000
     static let hydrant: UInt32 = 0b10_0000_0000
     static let hydrantTrigger: UInt32 = 0b100_0000_0000
+    static let levelExit: UInt32 = 0b1000_0000_0000
+
 }

@@ -2,16 +2,38 @@ import SpriteKit
 import GameplayKit
 
 class GameScene: SKScene, SKPhysicsContactDelegate {
+    enum LevelID {
+        case level1
+        case level2
+        case level3
+
+        var sceneFileName: String {
+            switch self {
+            case .level1: return "GameScene"
+            case .level2: return "GameScene2"
+            case .level3: return "GameScene3"
+            }
+        }
+
+        var next: LevelID? {
+            switch self {
+            case .level1: return .level2
+            case .level2: return .level3
+            case .level3: return nil
+            }
+        }
+    }
+
     enum GameState {
         case playing
         case dead
     }
     
     var playerEntity: PlayerEntity!
-    private var playerControl: PlayerControlComponent?
+    var playerControl: PlayerControlComponent?
     var groundEntities: [GroundEntity] = []
     var holeEntities: [HoleEntity] = []
-    
+    var hydrantEntities: [FireHydrantEntity] = []
     var cameraNode: SKCameraNode!
     var cameraController: CameraController!
     
@@ -31,6 +53,8 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     
     // State game sederhana
     private var gameState: GameState = .playing
+    private var isTransitioningLevel = false
+    var levelID: LevelID = .level1
     
     // Untuk pause game
     private var pauseMenuContainer: SKNode!
@@ -49,6 +73,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         setupPauseButton()
         setupPauseMenuAssetBased()
         setupHoles()
+        setupLevelExit()
+        setupHydrants()
+        setupBackgroundMusic()
     }
     
     private func parseLevelFromSKS() {
@@ -70,6 +97,21 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                 spriteNode.removeFromParent()
             }
         }
+    }
+    
+    // Add this new function inside your GameScene class
+    private func setupBackgroundMusic() {
+        // Replace "bgm.mp3" with the exact name of your audio file
+        let backgroundMusic = SKAudioNode(fileNamed: "background.mp3")
+        
+        // SKAudioNode loops by default, but you can explicitly ensure it's on
+        backgroundMusic.autoplayLooped = true
+        
+        // Optional: lower the volume so it doesn't overpower sound effects
+        backgroundMusic.run(SKAction.changeVolume(to: 0.5, duration: 0))
+        
+        // Add it to the scene
+        addChild(backgroundMusic)
     }
     
     private func setupPlayer() {
@@ -137,24 +179,24 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
             fruitDropEntities.append(entity)
         }
     }
-
+    
     private func setupMonitorDropEntities() {
         monitorDropEntities.removeAll()
-
+        
         // Multi naming: building_1_monitorTrigger + building_1_monitorSpawn, ...
         let monitorTriggerNodes = children.compactMap { node -> SKSpriteNode? in
             guard let sprite = node as? SKSpriteNode, let name = sprite.name else { return nil }
             guard name.hasSuffix("_monitorTrigger") else { return nil }
             return sprite
         }
-
+        
         for triggerNode in monitorTriggerNodes {
             let baseName = triggerNode.name?.replacingOccurrences(of: "_monitorTrigger", with: "") ?? ""
             let spawnNode = childNode(withName: "//\(baseName)_monitorSpawn")
             let entity = MonitorDropEntity(scene: self, triggerNode: triggerNode, spawnPointNode: spawnNode)
             monitorDropEntities.append(entity)
         }
-
+        
         // Legacy fallback: single monitorTrigger + monitorSpawnPoint
         if monitorDropEntities.isEmpty,
            let triggerNode = childNode(withName: "//monitorTrigger") as? SKSpriteNode {
@@ -192,6 +234,47 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                 let entity = HoleEntity(node: sprite, scene: self, type: name)
                 holeEntities.append(entity)
             }
+        }
+    }
+
+    private func setupLevelExit() {
+        guard let exitNode = childNode(withName: "//level_exit") else { return }
+
+        if exitNode.physicsBody == nil {
+            if let exitSprite = exitNode as? SKSpriteNode {
+                exitSprite.physicsBody = SKPhysicsBody(rectangleOf: exitSprite.size)
+            } else {
+                let bodySize = CGSize(width: max(exitNode.frame.width, 32), height: max(exitNode.frame.height, 120))
+                exitNode.physicsBody = SKPhysicsBody(rectangleOf: bodySize)
+            }
+        }
+
+        exitNode.physicsBody?.isDynamic = false
+        exitNode.physicsBody?.affectedByGravity = false
+        exitNode.physicsBody?.allowsRotation = false
+        exitNode.physicsBody?.categoryBitMask = PhysicsCategory.levelExit
+        exitNode.physicsBody?.collisionBitMask = PhysicsCategory.none
+        exitNode.physicsBody?.contactTestBitMask = PhysicsCategory.player
+    }
+    
+    private func setupHydrants() {
+        hydrantEntities.removeAll()
+        
+        let indexedHydrants = children.compactMap { node -> SKSpriteNode? in
+            guard let sprite = node as? SKSpriteNode, let name = sprite.name else { return nil }
+            
+            let isHydrant = name.hasPrefix("hydrant_") || name.hasPrefix("sidehydrant")
+            guard isHydrant, !name.hasSuffix("_trigger") else { return nil }
+            return sprite
+        }
+        
+        for hydrantNode in indexedHydrants {
+            let triggerName = "\(hydrantNode.name ?? "")_trigger"
+            let triggerNode = childNode(withName: "//\(triggerName)") as? SKSpriteNode
+            let type = hydrantNode.name ?? ""
+            
+            let entity = FireHydrantEntity(scene: self, spriteNode: hydrantNode, triggerNode: triggerNode, type: type)
+            hydrantEntities.append(entity)
         }
     }
     
@@ -274,10 +357,10 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         }
         return false
     }
-
+    
     private func handleMonitorTriggerContact(_ maskA: UInt32, _ maskB: UInt32, nodeA: SKNode?, nodeB: SKNode?) -> Bool {
         guard hasPair(maskA, maskB, PhysicsCategory.player, PhysicsCategory.monitorTrigger) else { return false }
-
+        
         for entity in monitorDropEntities where entity.matchesTriggerNode(nodeA) || entity.matchesTriggerNode(nodeB) {
             entity.handlePlayerEnteredTrigger()
             return true
@@ -303,7 +386,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                 }
             }
         }
-
+        
         if hasPair(maskA, maskB, PhysicsCategory.player, PhysicsCategory.monitor) {
             for entity in monitorDropEntities where entity.matchesMonitorNode(nodeA) || entity.matchesMonitorNode(nodeB) {
                 if entity.shouldKillPlayerOnMonitorContact() {
@@ -325,10 +408,10 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         }
         return false
     }
-
+    
     private func handleMonitorGroundContact(_ maskA: UInt32, _ maskB: UInt32, nodeA: SKNode?, nodeB: SKNode?) -> Bool {
         guard hasPair(maskA, maskB, PhysicsCategory.monitor, PhysicsCategory.ground) else { return false }
-
+        
         for entity in monitorDropEntities where entity.matchesMonitorNode(nodeA) || entity.matchesMonitorNode(nodeB) {
             entity.handleMonitorHitGround()
             return true
@@ -336,6 +419,65 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         return false
     }
 
+    private func handleLevelExitContact(_ maskA: UInt32, _ maskB: UInt32) -> Bool {
+        guard hasPair(maskA, maskB, PhysicsCategory.player, PhysicsCategory.levelExit) else { return false }
+        transitionToNextLevel()
+        return true
+    }
+
+    private func makeScene(for level: LevelID) -> GameScene? {
+        guard let scene = GameScene(fileNamed: level.sceneFileName) else { return nil }
+        scene.scaleMode = self.scaleMode
+        scene.levelID = level
+        return scene
+    }
+
+    private func transitionToNextLevel() {
+        guard !isTransitioningLevel, gameState == .playing else { return }
+        guard let nextLevel = levelID.next, let view = self.view else { return }
+        guard let nextScene = makeScene(for: nextLevel) else { return }
+
+        isTransitioningLevel = true
+        playerControl?.isMovingLeft = false
+        playerControl?.isMovingRight = false
+        playerEntity.spriteNode.physicsBody?.velocity = .zero
+
+        let fadeTransition = SKTransition.fade(with: .black, duration: 1.0)
+        view.presentScene(nextScene, transition: fadeTransition)
+    }
+
+    
+    private func handleHydrantTriggerContact(_ maskA: UInt32, _ maskB: UInt32, nodeA: SKNode?, nodeB: SKNode?) -> Bool {
+        guard hasPair(maskA, maskB, PhysicsCategory.player, PhysicsCategory.hydrantTrigger) else { return false }
+        
+        for entity in hydrantEntities where entity.matchesTriggerNode(nodeA) || entity.matchesTriggerNode(nodeB) {
+            // Pass the player's node so the hydrant knows where to fall
+            entity.handlePlayerEnteredTrigger(playerNode: playerEntity.spriteNode)
+            return true
+        }
+        return false
+    }
+    
+    private func handleHydrantHazardContact(_ maskA: UInt32, _ maskB: UInt32, nodeA: SKNode?, nodeB: SKNode?) -> Bool {
+            guard hasPair(maskA, maskB, PhysicsCategory.player, PhysicsCategory.hydrant) else { return false }
+            
+            let playerNode = (maskA == PhysicsCategory.player) ? nodeA : nodeB
+            
+            for entity in hydrantEntities where entity.matchesHydrantNode(nodeA) || entity.matchesHydrantNode(nodeB) {
+                if entity.isLethal() {
+                    killPlayer()
+                } else if let pNode = playerNode as? SKSpriteNode {
+                    // Beri gaya dorong fisik
+                    entity.applyHazardEffect(playerNode: pNode)
+                    
+                    // Minta PlayerControl mencabut kendali user selama 0.4 detik agar tidak melawan dorongan
+                    playerControl?.applyStun(duration: 0.4)
+                }
+                return true
+            }
+            return false
+        }
+    
     func didBegin(_ contact: SKPhysicsContact) {
         let maskA = contact.bodyA.categoryBitMask
         let maskB = contact.bodyB.categoryBitMask
@@ -356,8 +498,11 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         if handleTreeTriggerContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
         if handleFruitTriggerContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
         if handleMonitorTriggerContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
+        if handleLevelExitContact(maskA, maskB) { return }
         if handlePlayerHazardContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
         if handleFruitGroundContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
+        if handleHydrantTriggerContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
+        if handleHydrantHazardContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB) { return }
         _ = handleMonitorGroundContact(maskA, maskB, nodeA: nodeA, nodeB: nodeB)
     }
     
@@ -434,9 +579,8 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     
     private func restartScene() {
         guard let view = self.view else { return }
-        if let scene = GameScene(fileNamed: "GameScene") {
-            scene.scaleMode = self.scaleMode
-            view.presentScene(scene, transition: SKTransition.fade(withDuration: 0.25))
+        if let scene = makeScene(for: .level1) {
+            view.presentScene(scene, transition: SKTransition.fade(withDuration: 0.4))
         }
     }
     

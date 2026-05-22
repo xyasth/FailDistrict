@@ -12,6 +12,7 @@ class ViewController: NSViewController {
         // 1. UBAH RUTE: Membuka MainMenuScene terlebih dahulu
         if let scene = MainMenuScene(fileNamed: "MainMenuScene") {
             
+            scene.levelID = .level1
             scene.scaleMode = .aspectFill
             
             if let view = self.skView {

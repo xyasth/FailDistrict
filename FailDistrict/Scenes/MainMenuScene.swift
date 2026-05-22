@@ -61,10 +61,13 @@ class MainMenuScene: SKScene {
     }
     
     private func goToGameScene() {
-        if let scene = GameScene(fileNamed: "GameScene") {
-            scene.scaleMode = .aspectFill
-            let transition = SKTransition.crossFade(withDuration: 0.5)
-            view?.presentScene(scene, transition: transition)
+            if let scene = GameScene(fileNamed: "GameScene") as? GameScene {
+                
+                scene.levelID = .level1
+                
+                scene.scaleMode = .aspectFill
+                let transition = SKTransition.crossFade(withDuration: 0.5)
+                view?.presentScene(scene, transition: transition)
+            }
         }
-    }
 }

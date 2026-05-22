@@ -1,7 +1,11 @@
 {
   "images" : [
     {
+<<<<<<< HEAD
       "filename" : "6.svg",
+=======
+      "filename" : "air 1.svg",
+>>>>>>> origin/dev
       "idiom" : "universal",
       "scale" : "1x"
     },

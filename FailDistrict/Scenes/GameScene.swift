@@ -1,5 +1,6 @@
 import SpriteKit
 import GameplayKit
+import SwiftUI
 
 class GameScene: SKScene, SKPhysicsContactDelegate {
     enum LevelID {
@@ -56,8 +57,12 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     private var isTransitioningLevel = false
     var levelID: LevelID = .level1
     
-    // Untuk pause game
-    private var pauseMenuContainer: SKNode!
+    private var bgMusicNode: SKAudioNode?
+    var isMusicEnabled: Bool = true
+    var isSFXEnabled: Bool = true
+    
+    // Variabel untuk menampung layar SwiftUI
+    private var pauseMenuHostingView: NSHostingView<SwiftUIPauseMenu>?
     
     override func didMove(to view: SKView) {
         physicsWorld.contactDelegate = self
@@ -71,7 +76,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         setupMonitorDropEntities()
         setupCamera()
         setupPauseButton()
-        setupPauseMenuAssetBased()
+        setupSwiftUIPauseMenu()
         setupHoles()
         setupLevelExit()
         setupHydrants()
@@ -112,6 +117,8 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         
         // Add it to the scene
         addChild(backgroundMusic)
+        
+        self.bgMusicNode = backgroundMusic
     }
     
     private func setupPlayer() {
@@ -584,64 +591,50 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         }
     }
     
-    private func setupPauseMenuAssetBased() {
-            guard let camera = self.camera else { return }
+    private func setupSwiftUIPauseMenu() {
+            guard let view = self.view else { return }
             
-            pauseMenuContainer = SKNode()
-            pauseMenuContainer.zPosition = 200 
-            pauseMenuContainer.isHidden = true
+            //  Hubungkan logika audio ke SwiftUI
+            let menuView = SwiftUIPauseMenu(
+                isSFXOn: self.isSFXEnabled,   // Kirim status saat ini
+                isMusicOn: self.isMusicEnabled,
+                
+                onResume: { [weak self] in self?.toggleGamePause() },
+                onRestart: { [weak self] in
+                    self?.toggleGamePause()
+                    self?.restartScene()
+                },
+                onHome: { [weak self] in
+                    self?.toggleGamePause()
+                    self?.goToMainMenu()
+                },
+                
+                // Logika untuk tombol SFX
+                onToggleSFX: { [weak self] isOn in
+                    self?.isSFXEnabled = isOn
+                    // (Nanti saat kamu membuat efek suara tembakan/lompatan,
+                    // cek variabel isSFXEnabled ini sebelum memutar suaranya)
+                },
+                
+                // Logika untuk tombol Music
+                onToggleMusic: { [weak self] isOn in
+                    self?.isMusicEnabled = isOn
+                    // Gunakan animasi fade selama 0.5 detik agar elegan
+                    if isOn {
+                        self?.bgMusicNode?.run(SKAction.changeVolume(to: 0.5, duration: 0.5))
+                    } else {
+                        self?.bgMusicNode?.run(SKAction.changeVolume(to: 0.0, duration: 0.5))
+                    }
+                }
+            )
             
-            let dimmer = SKSpriteNode(color: NSColor.black.withAlphaComponent(0.6), size: self.size)
-            dimmer.position = CGPoint.zero
-            dimmer.zPosition = 1
-            pauseMenuContainer.addChild(dimmer)
+            let host = NSHostingView(rootView: menuView)
+            host.frame = view.bounds
+            host.autoresizingMask = [.width, .height]
+            host.isHidden = true
             
-            let panel = SKSpriteNode(imageNamed: "frame_button")
-            panel.position = CGPoint.zero
-            panel.zPosition = 2
-            pauseMenuContainer.addChild(panel)
-            
-            let verticalSpacing: CGFloat = 95
-            let buttonYStart: CGFloat = 50
-            
-            // --- RESUME ---
-            let resumeBtn = SKSpriteNode(imageNamed: "resume")
-            resumeBtn.name = "resume_button_asset"
-            resumeBtn.position = CGPoint(x: 0, y: buttonYStart)
-            resumeBtn.zPosition = 3
-            pauseMenuContainer.addChild(resumeBtn)
-            
-            // --- RESTART ---
-            let restartBtn = SKSpriteNode(imageNamed: "restart")
-            restartBtn.name = "restart_button_asset"
-            restartBtn.position = CGPoint(x: 0, y: buttonYStart - verticalSpacing)
-            restartBtn.zPosition = 3
-            pauseMenuContainer.addChild(restartBtn)
-            
-            // --- BACK TO HOME ---
-            let backHomeBtn = SKSpriteNode(imageNamed: "back_to_home")
-            backHomeBtn.name = "back_home_button_asset"
-            backHomeBtn.position = CGPoint(x: 0, y: buttonYStart - 1.65 * verticalSpacing)
-            backHomeBtn.zPosition = 3
-            pauseMenuContainer.addChild(backHomeBtn)
-            
-            // --- PENGATURAN (SUARA & MUSIK) ---
-            let iconY: CGFloat = 118
-            let iconSpacing: CGFloat = 60
-
-            let soundIcon = SKSpriteNode(imageNamed: "sfx")
-            soundIcon.name = "sound_toggle_asset"
-            soundIcon.position = CGPoint(x: -iconSpacing / 1.7, y: iconY)
-            soundIcon.zPosition = 3 // Lapisan paling atas
-            pauseMenuContainer.addChild(soundIcon)
-            
-            let musicIcon = SKSpriteNode(imageNamed: "music")
-            musicIcon.name = "music_toggle_asset"
-            musicIcon.position = CGPoint(x: iconSpacing / 1.7, y: iconY)
-            musicIcon.zPosition = 3
-            pauseMenuContainer.addChild(musicIcon)
-            
-            camera.addChild(pauseMenuContainer)
+            view.addSubview(host)
+            self.pauseMenuHostingView = host
         }
    
         // FUNGSI: SETUP TOMBOL PAUSE (DI POJOK)
@@ -670,45 +663,24 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                 toggleGamePause()
                 return 
             }
-            
-            // Cek klik elemen di dalam Menu Pause (hanya responsif saat game berhenti)
-            if self.isPaused, let nodeName = touchedNode.name {
-                
-                switch nodeName {
-                case "resume_button_asset":
-                    toggleGamePause()
-                    
-                case "restart_button_asset":
-                    toggleGamePause() // Cairkan dunia sebelum memuat ulang
-                    restartScene()    
-                    
-                case "back_home_button_asset":
-                    toggleGamePause() 
-                    if let mainMenu = MainMenuScene(fileNamed: "MainMenuScene") {
-                        mainMenu.scaleMode = self.scaleMode
-                        self.view?.presentScene(mainMenu, transition: .crossFade(withDuration: 1.0))
-                    }
-                    
-                case "sound_toggle_asset":
-                    print("On/Off Suara")
-                    
-                case "music_toggle_asset":
-                    print("On/Off Musik")
-                    
-                default:
-                    break
-                }
-                return
-            }
         }
         
         // FUNGSI: KONTROL STATUS PAUSE & VISUALISASI
-        private func toggleGamePause() {
-            // Balikkan boolean bawaan SpriteKit (true/false)
+    private func toggleGamePause() {
             self.isPaused = !self.isPaused
             
-            // Sinkronkan kemunculan UI dengan status game
-            // Jika game paused (true), maka isHidden false (muncul)
-            pauseMenuContainer.isHidden = !self.isPaused
+            // Munculkan atau hilangkan layar SwiftUI sesuai status pause
+            pauseMenuHostingView?.isHidden = !self.isPaused
+        }
+        
+        private func goToMainMenu() {
+            if let mainMenu = MainMenuScene(fileNamed: "MainMenuScene") {
+                mainMenu.scaleMode = self.scaleMode
+                self.view?.presentScene(mainMenu, transition: .crossFade(withDuration: 1.0))
+            }
+        }
+    
+        override func willMove(from view: SKView) {
+            pauseMenuHostingView?.removeFromSuperview()
         }
 }

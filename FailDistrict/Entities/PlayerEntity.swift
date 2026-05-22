@@ -14,7 +14,7 @@ class PlayerEntity: GKEntity {
     init(position: CGPoint) {
         // Pembuatan Visual Player
         spriteNode = SKSpriteNode(imageNamed: "PlayerIdle")
-        spriteNode.size = CGSize(width: 100, height: 100)
+        spriteNode.size = CGSize(width: 100, height: 125)
         
         spriteNode.zPosition = 10
         

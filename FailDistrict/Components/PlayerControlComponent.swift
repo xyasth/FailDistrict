@@ -21,22 +21,26 @@ class PlayerControlComponent: GKComponent {
     
     var isGrounded = false
     
-    // NEW: Variabel Animasi
+    // Variabel Animasi
     var walkFrames: [SKTexture] = []
     var idleFrame: SKTexture!
+    var jumpFrame: SKTexture!
+    var fallFrame: SKTexture!
     var isAnimating = false
+    
+    // NEW: Variabel Stun
+    var stunTimer: TimeInterval = 0
+    var isStunned: Bool { return stunTimer > 0 }
     
     init(node: SKSpriteNode) {
         self.node = node
-        
-        // Setup Tekstur Animasi
-        // Pastikan nama gambar sesuai dengan yang ada di Assets.xcassets
         self.idleFrame = SKTexture(imageNamed: "PlayerIdle")
+        self.jumpFrame = SKTexture(imageNamed: "jump")
+        self.fallFrame = SKTexture(imageNamed: "jump")
         self.walkFrames = [
             SKTexture(imageNamed: "PlayerWalk1"),
             SKTexture(imageNamed: "PlayerWalk2")
         ]
-        
         super.init()
     }
     
@@ -44,12 +48,11 @@ class PlayerControlComponent: GKComponent {
         fatalError("init(coder:) has not been implemented")
     }
     
-    // Menerima sinyal keyboard dari GameScene
     func handleKeyDown(_ keyCode: UInt16) {
         switch keyCode {
-        case 0, 123: isMovingLeft = true // A atau Kiri
-        case 2, 124: isMovingRight = true // D atau Kanan
-        case 49, 13, 126: currentJumpBuffer = jumpBufferTime // Spasi, W, Atas
+        case 0, 123: isMovingLeft = true
+        case 2, 124: isMovingRight = true
+        case 49, 13, 126: currentJumpBuffer = jumpBufferTime
         default: break
         }
     }
@@ -59,7 +62,6 @@ class PlayerControlComponent: GKComponent {
         case 0, 123: isMovingLeft = false
         case 2, 124: isMovingRight = false
         case 49, 13, 126:
-            // Variable jump: Potong kecepatan jika tombol dilepas
             if let dy = node.physicsBody?.velocity.dy, dy > 0 {
                 node.physicsBody?.velocity.dy = dy * 0.5
             }
@@ -67,9 +69,12 @@ class PlayerControlComponent: GKComponent {
         }
     }
     
-    // Dipanggil 60 kali per detik
+    // NEW: Fungsi untuk memberikan stun
+    func applyStun(duration: TimeInterval) {
+        stunTimer = duration
+    }
+    
     override func update(deltaTime seconds: TimeInterval) {
-        // Update Timer Coyote & Buffer
         if isGrounded {
             currentCoyoteTime = coyoteTime
         } else {
@@ -78,38 +83,63 @@ class PlayerControlComponent: GKComponent {
         
         currentJumpBuffer -= seconds
         
-        var directionModifier: CGFloat = 0
-        if isMovingLeft {
-            directionModifier -= 1
-            // Hadap Kiri
-            node.xScale = -abs(node.xScale)
-        }
-        if isMovingRight {
-            directionModifier += 1
-            // Hadap Kanan
-            node.xScale = abs(node.xScale)
-        }
-        
-        let targetVelocityX = moveSpeed * directionModifier
-        
-        node.physicsBody?.velocity.dx = targetVelocityX
-        
-        // Logika Animasi
-        // Hanya putar animasi jalan jika ada tombol yang ditekan (direction != 0) DAN sedang menginjak tanah
-        if directionModifier != 0 && isGrounded {
-            if !isAnimating {
-                startWalkingAnimation()
-            }
-        } else {
-            // Jika diam atau sedang melompat, hentikan animasi jalan
+        // LOGIKA KETIKA STUN
+        if isStunned {
+            stunTimer -= seconds
+            
+            // Hentikan animasi berjalan agar player terlihat terseret secara pasif
             if isAnimating {
                 stopWalkingAnimation()
             }
-        }
-        
-        // Eksekusi Jump
-        if currentJumpBuffer > 0 && currentCoyoteTime > 0 {
-            executeJump()
+            
+            // Kosongkan input lompat agar player tidak bisa melompat saat terseret air
+            currentJumpBuffer = 0
+            
+            // CATATAN KRITIS: Di sini kita TIDAK mengatur node.physicsBody?.velocity.dx.
+            // Kita membiarkan physics bawaan (impulse dari hydrant) bekerja tanpa intervensi.
+            
+        } else {
+            // LOGIKA PERGERAKAN NORMAL
+            var directionModifier: CGFloat = 0
+            if isMovingLeft {
+                directionModifier -= 1
+                node.xScale = -abs(node.xScale)
+            }
+            if isMovingRight {
+                directionModifier += 1
+                node.xScale = abs(node.xScale)
+            }
+            
+            let targetVelocityX = moveSpeed * directionModifier
+            node.physicsBody?.velocity.dx = targetVelocityX
+            
+            if isGrounded {
+                // Di darat
+                if directionModifier != 0 {
+                    // Berjalan
+                    if !isAnimating { startWalkingAnimation() }
+                } else {
+                    // Diam (Idle)
+                    if isAnimating { stopWalkingAnimation() }
+                    node.texture = idleFrame
+                }
+            } else {
+                // Di udara (Lompat / Jatuh)
+                if isAnimating { stopWalkingAnimation() }
+                
+                // Cek kecepatan vertikal (dy)
+                if let dy = node.physicsBody?.velocity.dy {
+                    if dy > 0 {
+                        node.texture = jumpFrame
+                    } else {
+                        node.texture = fallFrame
+                    }
+                }
+            }
+            // Eksekusi Jump
+            if currentJumpBuffer > 0 && currentCoyoteTime > 0 {
+                executeJump()
+            }
         }
         
         isGrounded = false
@@ -121,18 +151,15 @@ class PlayerControlComponent: GKComponent {
         currentCoyoteTime = 0
     }
     
-    // NEW: Helper Functions Animasi
     private func startWalkingAnimation() {
         isAnimating = true
-        // Kecepatan animasi (0.15 detik per frame)
         let walkAction = SKAction.animate(with: walkFrames, timePerFrame: 0.15)
         let repeatWalk = SKAction.repeatForever(walkAction)
         node.run(repeatWalk, withKey: "walkAnimation")
     }
-
+    
     private func stopWalkingAnimation() {
         isAnimating = false
         node.removeAction(forKey: "walkAnimation")
-        node.texture = idleFrame // Kembalikan ke posisi berdiri biasa
     }
 }

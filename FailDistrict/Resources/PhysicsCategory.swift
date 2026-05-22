@@ -18,4 +18,6 @@ struct PhysicsCategory {
     static let monitor: UInt32 = 0b100_0000
     static let monitorTrigger: UInt32 = 0b1000_0000
     static let manhole: UInt32 = 0b1_0000_0000
+    static let hydrant: UInt32 = 0b10_0000_0000
+    static let hydrantTrigger: UInt32 = 0b100_0000_0000
 }

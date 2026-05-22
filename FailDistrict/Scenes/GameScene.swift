@@ -443,119 +443,91 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     private func setupPauseMenuAssetBased() {
             guard let camera = self.camera else { return }
             
-            // 1. Membuat Wadah Utama
             pauseMenuContainer = SKNode()
-            pauseMenuContainer.zPosition = 200 // Sangat tinggi agar di depan semuanya
-            pauseMenuContainer.isHidden = true // Sembunyikan awalnya
+            pauseMenuContainer.zPosition = 200 
+            pauseMenuContainer.isHidden = true
             
-            // 2. Layar Peredup (Overlay) - Tetap pakai kode karena sangat mudah
-            // Membuat layar hitam transparan memenuhi layar
             let dimmer = SKSpriteNode(color: NSColor.black.withAlphaComponent(0.6), size: self.size)
-            // Koordinat 0,0 di kamera adalah tepat di tengah layar MacBook
             dimmer.position = CGPoint.zero
+            dimmer.zPosition = 1
             pauseMenuContainer.addChild(dimmer)
             
-            // 3. Panel Latar Belakang Utama
-            // Asumsikan nama gambar panel latar belakangmu di Assets adalah: "pause_menu_panel"
             let panel = SKSpriteNode(imageNamed: "frame_button")
-            panel.position = CGPoint.zero // Letakkan tepat di tengah (senter)
+            panel.position = CGPoint.zero
+            panel.zPosition = 2
             pauseMenuContainer.addChild(panel)
             
-            // --- Memasukkan Tombol-tombol di Atas Panel ---
-            // Posisinya dihitung relatif terhadap tengah panel (0,0)
-
-            // Jarak vertikal antar tombol
             let verticalSpacing: CGFloat = 95
-            // Y-posisi awal tombol paling atas (di atas titik tengah panel)
             let buttonYStart: CGFloat = 50
             
-            // A. Tombol Besar: RESUME
-            // Asumsikan gambar lengkap tombol dengan teksnya bernama: "button_resume_asset"
+            // --- RESUME ---
             let resumeBtn = SKSpriteNode(imageNamed: "resume")
-            resumeBtn.name = "resume_button_asset" // Nama unik sensor klik
+            resumeBtn.name = "resume_button_asset"
             resumeBtn.position = CGPoint(x: 0, y: buttonYStart)
+            resumeBtn.zPosition = 3
             pauseMenuContainer.addChild(resumeBtn)
             
-            // B. Tombol Besar: RESTART
-            // Asumsikan gambar bernama: "button_restart_asset"
+            // --- RESTART ---
             let restartBtn = SKSpriteNode(imageNamed: "restart")
-            restartBtn.name = "restart_button_asset" // Nama unik sensor klik
+            restartBtn.name = "restart_button_asset"
             restartBtn.position = CGPoint(x: 0, y: buttonYStart - verticalSpacing)
+            restartBtn.zPosition = 3
             pauseMenuContainer.addChild(restartBtn)
             
-            // C. Tombol Kecil: BACK TO HOME (di bawah)
-            // Asumsikan gambar bernama: "button_back_home_asset"
+            // --- BACK TO HOME ---
             let backHomeBtn = SKSpriteNode(imageNamed: "back_to_home")
-            backHomeBtn.name = "back_home_button_asset" // Nama unik sensor klik
-            // Letakkan lebih ke bawah
+            backHomeBtn.name = "back_home_button_asset"
             backHomeBtn.position = CGPoint(x: 0, y: buttonYStart - 1.65 * verticalSpacing)
+            backHomeBtn.zPosition = 3
             pauseMenuContainer.addChild(backHomeBtn)
             
-            
-            // --- Ikon-ikon di Atas Tombol Besar ---
-            
-            // Y-posisi ikon-ikon di atas panel
+            // --- PENGATURAN (SUARA & MUSIK) ---
             let iconY: CGFloat = 118
-            // Jarak antar ikon horizontal
             let iconSpacing: CGFloat = 60
 
-            // D. Ikon Suara (Speaker)
-            // Asumsikan gambar ikon suara sedang menyala: "icon_sound_on"
             let soundIcon = SKSpriteNode(imageNamed: "sfx")
-            soundIcon.name = "sound_toggle_asset" // Nama unik sensor klik
-            // Letakkan agak ke kiri
-        soundIcon.position = CGPoint(x: -iconSpacing / 1.7, y: iconY)
+            soundIcon.name = "sound_toggle_asset"
+            soundIcon.position = CGPoint(x: -iconSpacing / 1.7, y: iconY)
+            soundIcon.zPosition = 3 // Lapisan paling atas
             pauseMenuContainer.addChild(soundIcon)
             
-            // E. Ikon Musik (Notasi)
-            // Asumsikan gambar ikon musik menyala: "icon_music_on"
             let musicIcon = SKSpriteNode(imageNamed: "music")
-            musicIcon.name = "music_toggle_asset" // Nama unik sensor klik
-            // Letakkan agak ke kanan
-        musicIcon.position = CGPoint(x: iconSpacing / 1.7, y: iconY)
+            musicIcon.name = "music_toggle_asset"
+            musicIcon.position = CGPoint(x: iconSpacing / 1.7, y: iconY)
+            musicIcon.zPosition = 3
             pauseMenuContainer.addChild(musicIcon)
             
-            
-            // 4. Tempelkan seluruh wadah UI ini ke Kamera
             camera.addChild(pauseMenuContainer)
         }
-    
-    private func setupPauseButton() {
+   
+        // FUNGSI: SETUP TOMBOL PAUSE (DI POJOK)
+        private func setupPauseButton() {
             guard let camera = self.camera else { return }
             
-            // 1. Panggil gambar tombol kuning bundarmu.
-            // GANTI "button_pause_yellow" dengan nama asli gambar tombolmu di Assets
             let pauseButton = SKSpriteNode(imageNamed: "pause")
-            
-            // Pastikan nama ini SAMA dengan yang ada di deteksi klik mouseDown
             pauseButton.name = "pause_button"
-            pauseButton.zPosition = 100 // Harus lebih rendah dari wadah menu pause (200)
-        
-            // Jika ukuran gambar aslinya terlalu besar, buka komentar baris di bawah ini
-            // dan sesuaikan angkanya agar pas di layar:
-            // pauseButton.size = CGSize(width: 60, height: 60)
+            pauseButton.zPosition = 100
             
-            // 2. Hitung posisi Pojok Kanan Atas
-            let padding: CGFloat = 50 // Jarak dari pinggir layar
+            let padding: CGFloat = 50
             let xPos = (self.size.width / 2) - padding
             let yPos = (self.size.height / 2) - padding
             pauseButton.position = CGPoint(x: xPos, y: yPos)
             
-            // 3. Masukkan ke dalam kamera
             camera.addChild(pauseButton)
         }
     
-    override func mouseDown(with event: NSEvent) {
+        // FUNGSI: DETEKSI KLIK MOUSE (SENSOR UI)
+        override func mouseDown(with event: NSEvent) {
             let location = event.location(in: self)
             let touchedNode = atPoint(location)
             
-            // A. Cek apakah tombol pause kuning di pojok diklik
+            // Cek klik tombol pause di pojok (saat game berjalan)
             if touchedNode.name == "pause_button" {
                 toggleGamePause()
-                return // Stop di sini agar kode lain tidak ikut tereksekusi
+                return 
             }
             
-            // B. Cek tombol-tombol Menu Pause (HANYA saat game sedang pause)
+            // Cek klik elemen di dalam Menu Pause (hanya responsif saat game berhenti)
             if self.isPaused, let nodeName = touchedNode.name {
                 
                 switch nodeName {
@@ -563,11 +535,11 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                     toggleGamePause()
                     
                 case "restart_button_asset":
-                    toggleGamePause() // Cairkan dulu gamenya
-                    restartScene()    // Panggil fungsi restart bawaanmu
+                    toggleGamePause() // Cairkan dunia sebelum memuat ulang
+                    restartScene()    
                     
                 case "back_home_button_asset":
-                    toggleGamePause()
+                    toggleGamePause() 
                     if let mainMenu = MainMenuScene(fileNamed: "MainMenuScene") {
                         mainMenu.scaleMode = self.scaleMode
                         self.view?.presentScene(mainMenu, transition: .crossFade(withDuration: 1.0))
@@ -584,15 +556,15 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                 }
                 return
             }
-            
-            // (Kalau kamu punya kode klik untuk hal lain seperti menembak, taruh di bawah sini)
         }
         
+        // FUNGSI: KONTROL STATUS PAUSE & VISUALISASI
         private func toggleGamePause() {
-            // Balikkan status pause bawaan mesin game
+            // Balikkan boolean bawaan SpriteKit (true/false)
             self.isPaused = !self.isPaused
             
-            // Tampilkan wadah menu jika game berhenti, sembunyikan jika game jalan
+            // Sinkronkan kemunculan UI dengan status game
+            // Jika game paused (true), maka isHidden false (muncul)
             pauseMenuContainer.isHidden = !self.isPaused
         }
 }

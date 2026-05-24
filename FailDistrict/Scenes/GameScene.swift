@@ -52,6 +52,8 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     private var fruitDropEntities: [FruitDropEntity] = []
     private var monitorDropEntities: [MonitorDropEntity] = []
     
+    private var streetLampComponents: [StreetLampComponent] = []
+    
     // State game sederhana
     private var gameState: GameState = .playing
     private var isTransitioningLevel = false
@@ -81,6 +83,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         setupLevelExit()
         setupHydrants()
         setupBackgroundMusic()
+        setupStreetLamps()
     }
     
     private func parseLevelFromSKS() {
@@ -683,4 +686,20 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         override func willMove(from view: SKView) {
             pauseMenuHostingView?.removeFromSuperview()
         }
+    
+    private func setupStreetLamps() {
+        // Search all children of the scene for nodes named "strit_lamp"
+        // or starting with "strit_lamp" (for strit_lamp_1, strit_lamp_2, etc.)
+        let lampNodes = children.compactMap { node -> SKSpriteNode? in
+            guard let sprite = node as? SKSpriteNode else { return nil }
+            guard sprite.name?.hasPrefix("strit_lamp") == true else { return nil }
+            return sprite
+        }
+
+        // For each lamp node found, create a component and store it
+        for lampNode in lampNodes {
+            let component = StreetLampComponent(lampNode: lampNode)
+            streetLampComponents.append(component)
+        }
+    }
 }

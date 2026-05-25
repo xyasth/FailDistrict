@@ -1,9 +1,21 @@
 import SpriteKit
 
 class MainMenuScene: SKScene {
-    
+
+    private var bgMusicNode: SKAudioNode?
+    private var isMusicEnabled = true
+
     override func didMove(to view: SKView) {
         setupMenuLayout()
+        setupBackgroundMusic()
+    }
+
+    private func setupBackgroundMusic() {
+        let music = SKAudioNode(fileNamed: "menu.mp3")
+        music.autoplayLooped = true
+        music.run(SKAction.changeVolume(to: 0.5, duration: 0))
+        addChild(music)
+        bgMusicNode = music
     }
     
     private func setupMenuLayout() {
@@ -57,17 +69,19 @@ class MainMenuScene: SKScene {
             }
         }
         
-        // Logic untuk Sound & Music
+        if touchedNode.name == "music_toggle" {
+            isMusicEnabled.toggle()
+            bgMusicNode?.run(SKAction.changeVolume(to: isMusicEnabled ? 0.5 : 0.0, duration: 0.3))
+        }
     }
     
     private func goToGameScene() {
-            if let scene = GameScene(fileNamed: "GameScene") as? GameScene {
-                
-                scene.levelID = .level1
-                
-                scene.scaleMode = .aspectFill
-                let transition = SKTransition.crossFade(withDuration: 0.5)
-                view?.presentScene(scene, transition: transition)
-            }
+        if let scene = GameScene(fileNamed: "GameScene") as? GameScene {
+            scene.levelID = .level1
+            scene.isMusicEnabled = isMusicEnabled
+            scene.scaleMode = .aspectFill
+            let transition = SKTransition.crossFade(withDuration: 0.5)
+            view?.presentScene(scene, transition: transition)
         }
+    }
 }

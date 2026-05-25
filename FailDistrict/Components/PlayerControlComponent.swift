@@ -20,6 +20,7 @@ class PlayerControlComponent: GKComponent {
     var currentCoyoteTime: TimeInterval = 0
     
     var isGrounded = false
+    private var wasGrounded = false
     
     // Variabel Animasi
     var walkFrames: [SKTexture] = []
@@ -75,6 +76,10 @@ class PlayerControlComponent: GKComponent {
     }
     
     override func update(deltaTime seconds: TimeInterval) {
+        if isGrounded && !wasGrounded {
+            (node.scene as? GameScene)?.playSFX("sfx_land.mp3")
+        }
+
         if isGrounded {
             currentCoyoteTime = coyoteTime
         } else {
@@ -142,13 +147,15 @@ class PlayerControlComponent: GKComponent {
             }
         }
         
+        wasGrounded = isGrounded
         isGrounded = false
     }
-    
+
     private func executeJump() {
         node.physicsBody?.velocity.dy = jumpVelocity
         currentJumpBuffer = 0
         currentCoyoteTime = 0
+        (node.scene as? GameScene)?.playSFX("sfx_jump.mp3")
     }
     
     private func startWalkingAnimation() {

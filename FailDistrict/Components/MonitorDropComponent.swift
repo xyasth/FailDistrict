@@ -38,6 +38,8 @@ final class MonitorDropComponent: GKComponent {
         guard hasTriggered, !hasLanded, let monitorNode = monitorNode else { return }
         hasLanded = true
 
+        (scene as? GameScene)?.playSFX("sfx_monitor_crash.mp3")
+
         // Monitor sudah tidak berbahaya setelah mendarat.
         monitorNode.physicsBody?.contactTestBitMask = PhysicsCategory.none
         monitorNode.physicsBody?.collisionBitMask = PhysicsCategory.ground

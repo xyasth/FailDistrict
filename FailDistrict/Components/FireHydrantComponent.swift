@@ -63,7 +63,9 @@ final class FireHydrantComponent: GKComponent {
     func handlePlayerEnteredTrigger(playerNode: SKNode) {
         guard !isTriggered, let scene = scene, let spriteNode = spriteNode else { return }
         isTriggered = true
-        
+
+        (scene as? GameScene)?.playSFX("sfx_hydrant.mp3")
+
         // Remove trigger from parent to prevent redundant SpriteKit physics callbacks
         triggerNode?.removeFromParent()
         triggerNode = nil
@@ -100,8 +102,11 @@ final class FireHydrantComponent: GKComponent {
         let phase1Textures = [SKTexture(imageNamed: "1"), SKTexture(imageNamed: "2"), SKTexture(imageNamed: "3")]
         let phase1 = SKAction.animate(with: phase1Textures, timePerFrame: 0.1, resize: true, restore: false)
         
-        let phase2Textures = [SKTexture(imageNamed: "4"), SKTexture(imageNamed: "5"), SKTexture(imageNamed: "6")]
-        let phase2 = SKAction.animate(with: phase2Textures, timePerFrame: 0.1, resize: true, restore: false)
+        let loopTextures = [SKTexture(imageNamed: "4"), SKTexture(imageNamed: "5")]
+        let loopOnce = SKAction.animate(with: loopTextures, timePerFrame: 0.1, resize: true, restore: false)
+        let loopPhase = SKAction.repeat(loopOnce, count: 28)
+        let endFrame = SKAction.animate(with: [SKTexture(imageNamed: "6")], timePerFrame: 0.1, resize: true, restore: false)
+        let phase2 = SKAction.sequence([loopPhase, endFrame])
         
         // Action to spawn and shoot the independent hydrant at the exact peak of Phase 1
         let launchHydrant = SKAction.run { [weak self, weak playerNode, weak waterNode] in
@@ -143,7 +148,7 @@ final class FireHydrantComponent: GKComponent {
                 fallingNode.physicsBody?.contactTestBitMask = PhysicsCategory.player
                 fallingNode.physicsBody?.collisionBitMask = PhysicsCategory.none
                 
-                let fallDown = SKAction.moveBy(x: 0, y: -1400, duration: 0.4)
+                let fallDown = SKAction.moveBy(x: 0, y: -2000, duration: 0.5)
                 let remove = SKAction.removeFromParent()
                 fallingNode.run(SKAction.sequence([SKAction.group([fallDown, spin]), remove]))
             }

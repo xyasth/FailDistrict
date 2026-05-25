@@ -25,6 +25,8 @@ final class FruitDropComponent: GKComponent {
         guard !hasTriggered, let fruitBody = fruitNode?.physicsBody else { return }
         hasTriggered = true
 
+        (fruitNode?.scene as? GameScene)?.playSFX("sfx_fall.mp3")
+
         fruitBody.isDynamic = true
         fruitBody.affectedByGravity = true
 

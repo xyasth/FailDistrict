@@ -28,6 +28,8 @@ final class TreeObstacleComponent: GKComponent {
         guard !hasTriggered, let treePivotNode else { return }
         hasTriggered = true
 
+        (scene as? GameScene)?.playSFX("sfx_fall.mp3")
+
         let fall = SKAction.rotate(toAngle: (.pi / 2), duration: 0.45, shortestUnitArc: true)
         fall.timingMode = .easeIn
 

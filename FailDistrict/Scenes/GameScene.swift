@@ -1,13 +1,14 @@
 import SpriteKit
 import GameplayKit
 import SwiftUI
+import AVFoundation
 
 class GameScene: SKScene, SKPhysicsContactDelegate {
     enum LevelID {
         case level1
         case level2
         case level3
-
+        
         var sceneFileName: String {
             switch self {
             case .level1: return "GameScene"
@@ -15,7 +16,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
             case .level3: return "GameScene3"
             }
         }
-
+        
         var next: LevelID? {
             switch self {
             case .level1: return .level2
@@ -24,7 +25,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
             }
         }
     }
-
+    
     enum GameState {
         case playing
         case dead
@@ -58,6 +59,8 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     var levelID: LevelID = .level1
     
     private var bgMusicNode: SKAudioNode?
+    private var bgMusicPlayer: AVAudioPlayer?
+    private var sfxPlayers: [String: AVAudioPlayer] = [:]
     var isMusicEnabled: Bool = true
     var isSFXEnabled: Bool = true
     
@@ -69,6 +72,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         physicsWorld.gravity = CGVector(dx: 0, dy: -15.0)
         backgroundColor = .black
         
+        preloadSFX()
         parseLevelFromSKS()
         setupPlayer()
         setupTreeObstacleEntities()
@@ -81,6 +85,16 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         setupLevelExit()
         setupHydrants()
         setupBackgroundMusic()
+        hideTriggerNodes()
+    }
+
+    private func hideTriggerNodes() {
+        for node in children {
+            guard let name = node.name else { continue }
+            if name.lowercased().contains("trigger") {
+                node.alpha = 0
+            }
+        }
     }
     
     private func parseLevelFromSKS() {
@@ -104,7 +118,29 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         }
     }
     
-    // Add this new function inside your GameScene class
+    private func preloadSFX() {
+        let names = ["sfx_jump", "sfx_land", "sfx_fall", "sfx_manhole",
+                     "sfx_hydrant", "sfx_monitor_crash", "sfx_player_death"]
+        for name in names {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "mp3"),
+                  let player = try? AVAudioPlayer(contentsOf: url) else { continue }
+            player.prepareToPlay()
+            sfxPlayers[name] = player
+        }
+    }
+    
+    func playSFX(_ name: String) {
+        guard isSFXEnabled else { return }
+        let key = name.hasSuffix(".mp3") ? String(name.dropLast(4)) : name
+        guard let player = sfxPlayers[key] else { return }
+        if player.isPlaying { player.currentTime = 0 }
+        player.play()
+    }
+    
+    private func stopBackgroundMusic() {
+        bgMusicPlayer?.stop()
+    }
+    
     private func setupBackgroundMusic() {
         // Replace "bgm.mp3" with the exact name of your audio file
         let backgroundMusic = SKAudioNode(fileNamed: "background.mp3")
@@ -119,6 +155,13 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         addChild(backgroundMusic)
         
         self.bgMusicNode = backgroundMusic
+        guard let url = Bundle.main.url(forResource: "background", withExtension: "mp3"),
+              let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        player.numberOfLoops = -1
+        player.volume = isMusicEnabled ? 0.5 : 0.0
+        player.prepareToPlay()
+        if isMusicEnabled { player.play() }
+        bgMusicPlayer = player
     }
     
     private func setupPlayer() {
@@ -243,10 +286,10 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
             }
         }
     }
-
+    
     private func setupLevelExit() {
         guard let exitNode = childNode(withName: "//level_exit") else { return }
-
+        
         if exitNode.physicsBody == nil {
             if let exitSprite = exitNode as? SKSpriteNode {
                 exitSprite.physicsBody = SKPhysicsBody(rectangleOf: exitSprite.size)
@@ -255,7 +298,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                 exitNode.physicsBody = SKPhysicsBody(rectangleOf: bodySize)
             }
         }
-
+        
         exitNode.physicsBody?.isDynamic = false
         exitNode.physicsBody?.affectedByGravity = false
         exitNode.physicsBody?.allowsRotation = false
@@ -425,34 +468,34 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         }
         return false
     }
-
+    
     private func handleLevelExitContact(_ maskA: UInt32, _ maskB: UInt32) -> Bool {
         guard hasPair(maskA, maskB, PhysicsCategory.player, PhysicsCategory.levelExit) else { return false }
         transitionToNextLevel()
         return true
     }
-
+    
     private func makeScene(for level: LevelID) -> GameScene? {
         guard let scene = GameScene(fileNamed: level.sceneFileName) else { return nil }
         scene.scaleMode = self.scaleMode
         scene.levelID = level
         return scene
     }
-
+    
     private func transitionToNextLevel() {
         guard !isTransitioningLevel, gameState == .playing else { return }
         guard let nextLevel = levelID.next, let view = self.view else { return }
         guard let nextScene = makeScene(for: nextLevel) else { return }
-
+        
         isTransitioningLevel = true
         playerControl?.isMovingLeft = false
         playerControl?.isMovingRight = false
         playerEntity.spriteNode.physicsBody?.velocity = .zero
-
+        
         let fadeTransition = SKTransition.fade(with: .black, duration: 1.0)
         view.presentScene(nextScene, transition: fadeTransition)
     }
-
+    
     
     private func handleHydrantTriggerContact(_ maskA: UInt32, _ maskB: UInt32, nodeA: SKNode?, nodeB: SKNode?) -> Bool {
         guard hasPair(maskA, maskB, PhysicsCategory.player, PhysicsCategory.hydrantTrigger) else { return false }
@@ -466,24 +509,24 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     }
     
     private func handleHydrantHazardContact(_ maskA: UInt32, _ maskB: UInt32, nodeA: SKNode?, nodeB: SKNode?) -> Bool {
-            guard hasPair(maskA, maskB, PhysicsCategory.player, PhysicsCategory.hydrant) else { return false }
-            
-            let playerNode = (maskA == PhysicsCategory.player) ? nodeA : nodeB
-            
-            for entity in hydrantEntities where entity.matchesHydrantNode(nodeA) || entity.matchesHydrantNode(nodeB) {
-                if entity.isLethal() {
-                    killPlayer()
-                } else if let pNode = playerNode as? SKSpriteNode {
-                    // Beri gaya dorong fisik
-                    entity.applyHazardEffect(playerNode: pNode)
-                    
-                    // Minta PlayerControl mencabut kendali user selama 0.4 detik agar tidak melawan dorongan
-                    playerControl?.applyStun(duration: 0.4)
-                }
-                return true
+        guard hasPair(maskA, maskB, PhysicsCategory.player, PhysicsCategory.hydrant) else { return false }
+        
+        let playerNode = (maskA == PhysicsCategory.player) ? nodeA : nodeB
+        
+        for entity in hydrantEntities where entity.matchesHydrantNode(nodeA) || entity.matchesHydrantNode(nodeB) {
+            if entity.isLethal() {
+                killPlayer()
+            } else if let pNode = playerNode as? SKSpriteNode {
+                // Beri gaya dorong fisik
+                entity.applyHazardEffect(playerNode: pNode)
+                
+                // Minta PlayerControl mencabut kendali user selama 0.4 detik agar tidak melawan dorongan
+                playerControl?.applyStun(duration: 0.4)
             }
-            return false
+            return true
         }
+        return false
+    }
     
     func didBegin(_ contact: SKPhysicsContact) {
         let maskA = contact.bodyA.categoryBitMask
@@ -531,23 +574,26 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     func triggerHoleDeath() {
         guard gameState == .playing else { return }
         gameState = .dead
+        stopBackgroundMusic()
         
         if let control = playerControl {
-            control.isMovingLeft = false
+            control.isMovingLeft  = false
             control.isMovingRight = false
-            control.isGrounded = false
+            control.isGrounded    = false
         }
         
-        // Stop their physics entirely (no rotation since they fell)
-        playerEntity.spriteNode.physicsBody?.velocity = .zero
-        playerEntity.spriteNode.physicsBody?.collisionBitMask = PhysicsCategory.none
+        playerEntity.spriteNode.physicsBody?.isDynamic = false
+        playerEntity.spriteNode.physicsBody?.velocity  = .zero
         
         showRestartPrompt()
     }
     
+    
     private func killPlayer() {
         guard gameState == .playing else { return }
         gameState = .dead
+        stopBackgroundMusic()
+        playSFX("sfx_player_death.mp3")
         
         if let control = playerControl {
             control.isMovingLeft = false
@@ -616,95 +662,98 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     }
     
     private func setupSwiftUIPauseMenu() {
-            guard let view = self.view else { return }
+        guard let view = self.view else { return }
+        
+        //  Hubungkan logika audio ke SwiftUI
+        let menuView = SwiftUIPauseMenu(
+            isSFXOn: self.isSFXEnabled,   // Kirim status saat ini
+            isMusicOn: self.isMusicEnabled,
             
-            //  Hubungkan logika audio ke SwiftUI
-            let menuView = SwiftUIPauseMenu(
-                isSFXOn: self.isSFXEnabled,   // Kirim status saat ini
-                isMusicOn: self.isMusicEnabled,
-                
-                onResume: { [weak self] in self?.toggleGamePause() },
-                onRestart: { [weak self] in
-                    self?.toggleGamePause()
-                    self?.restartScene()
-                },
-                onHome: { [weak self] in
-                    self?.toggleGamePause()
-                    self?.goToMainMenu()
-                },
-                
-                // Logika untuk tombol SFX
-                onToggleSFX: { [weak self] isOn in
-                    self?.isSFXEnabled = isOn
-                    // (Nanti saat kamu membuat efek suara tembakan/lompatan,
-                    // cek variabel isSFXEnabled ini sebelum memutar suaranya)
-                },
-                
-                // Logika untuk tombol Music
-                onToggleMusic: { [weak self] isOn in
-                    self?.isMusicEnabled = isOn
-                    // Gunakan animasi fade selama 0.5 detik agar elegan
-                    if isOn {
-                        self?.bgMusicNode?.run(SKAction.changeVolume(to: 0.5, duration: 0.5))
-                    } else {
-                        self?.bgMusicNode?.run(SKAction.changeVolume(to: 0.0, duration: 0.5))
-                    }
+            onResume: { [weak self] in self?.toggleGamePause() },
+            onRestart: { [weak self] in
+                self?.toggleGamePause()
+                self?.restartScene()
+            },
+            onHome: { [weak self] in
+                self?.toggleGamePause()
+                self?.goToMainMenu()
+            },
+            
+            // Logika untuk tombol SFX
+            onToggleSFX: { [weak self] isOn in
+                self?.isSFXEnabled = isOn
+                // (Nanti saat kamu membuat efek suara tembakan/lompatan,
+                // cek variabel isSFXEnabled ini sebelum memutar suaranya)
+            },
+            
+            // Logika untuk tombol Music
+            onToggleMusic: { [weak self] isOn in
+                self?.isMusicEnabled = isOn
+                if isOn {
+                    self?.bgMusicPlayer?.setVolume(0.5, fadeDuration: 0.5)
+                    if self?.bgMusicPlayer?.isPlaying == false { self?.bgMusicPlayer?.play() }
+                } else {
+                    self?.bgMusicPlayer?.setVolume(0.0, fadeDuration: 0.5)
                 }
-            )
-            
-            let host = NSHostingView(rootView: menuView)
-            host.frame = view.bounds
-            host.autoresizingMask = [.width, .height]
-            host.isHidden = true
-            
-            view.addSubview(host)
-            self.pauseMenuHostingView = host
-        }
-   
-        // FUNGSI: SETUP TOMBOL PAUSE (DI POJOK)
-        private func setupPauseButton() {
-            guard let camera = self.camera else { return }
-            
-            let pauseButton = SKSpriteNode(imageNamed: "pause")
-            pauseButton.name = "pause_button"
-            pauseButton.zPosition = 100
-            
-            let padding: CGFloat = 50
-            let xPos = (self.size.width / 2) - padding
-            let yPos = (self.size.height / 2) - padding
-            pauseButton.position = CGPoint(x: xPos, y: yPos)
-            
-            camera.addChild(pauseButton)
-        }
-    
-        // FUNGSI: DETEKSI KLIK MOUSE (SENSOR UI)
-        override func mouseDown(with event: NSEvent) {
-            let location = event.location(in: self)
-            let touchedNode = atPoint(location)
-            
-            // Cek klik tombol pause di pojok (saat game berjalan)
-            if touchedNode.name == "pause_button" {
-                toggleGamePause()
-                return 
             }
-        }
+        )
         
-        // FUNGSI: KONTROL STATUS PAUSE & VISUALISASI
+        let host = NSHostingView(rootView: menuView)
+        host.frame = view.bounds
+        host.autoresizingMask = [.width, .height]
+        host.isHidden = true
+        
+        view.addSubview(host)
+        self.pauseMenuHostingView = host
+    }
+    
+    // FUNGSI: SETUP TOMBOL PAUSE (DI POJOK)
+    private func setupPauseButton() {
+        guard let camera = self.camera else { return }
+        
+        let pauseButton = SKSpriteNode(imageNamed: "pause")
+        pauseButton.name = "pause_button"
+        pauseButton.zPosition = 100
+        
+        let padding: CGFloat = 50
+        let xPos = (self.size.width / 2) - padding
+        let yPos = (self.size.height / 2) - padding
+        pauseButton.position = CGPoint(x: xPos, y: yPos)
+        
+        camera.addChild(pauseButton)
+    }
+    
+    // FUNGSI: DETEKSI KLIK MOUSE (SENSOR UI)
+    override func mouseDown(with event: NSEvent) {
+        let location = event.location(in: self)
+        let touchedNode = atPoint(location)
+        
+        // Cek klik tombol pause di pojok (saat game berjalan)
+        if touchedNode.name == "pause_button" {
+            toggleGamePause()
+            return
+        }
+    }
+    
+    // FUNGSI: KONTROL STATUS PAUSE & VISUALISASI
     private func toggleGamePause() {
-            self.isPaused = !self.isPaused
-            
-            // Munculkan atau hilangkan layar SwiftUI sesuai status pause
-            pauseMenuHostingView?.isHidden = !self.isPaused
+        self.isPaused = !self.isPaused
+        pauseMenuHostingView?.isHidden = !self.isPaused
+        if self.isPaused {
+            bgMusicPlayer?.pause()
+        } else if isMusicEnabled {
+            bgMusicPlayer?.play()
         }
-        
-        private func goToMainMenu() {
-            if let mainMenu = MainMenuScene(fileNamed: "MainMenuScene") {
-                mainMenu.scaleMode = self.scaleMode
-                self.view?.presentScene(mainMenu, transition: .crossFade(withDuration: 1.0))
-            }
-        }
+    }
     
-        override func willMove(from view: SKView) {
-            pauseMenuHostingView?.removeFromSuperview()
+    private func goToMainMenu() {
+        if let mainMenu = MainMenuScene(fileNamed: "MainMenuScene") {
+            mainMenu.scaleMode = self.scaleMode
+            self.view?.presentScene(mainMenu, transition: .crossFade(withDuration: 1.0))
         }
+    }
+    
+    override func willMove(from view: SKView) {
+        pauseMenuHostingView?.removeFromSuperview()
+    }
 }

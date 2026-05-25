@@ -54,8 +54,9 @@ final class SideFireHydrantComponent: GKComponent {
     
     func handlePlayerEnteredTrigger() {
         guard !isTriggered, let scene, let spriteNode else { return }
-        
+
         isTriggered = true
+        (scene as? GameScene)?.playSFX("sfx_hydrant.mp3")
         triggerNode?.removeFromParent()
         
         // 1. Sembunyikan hydrant biasa yang di-render oleh SKS
@@ -90,7 +91,7 @@ final class SideFireHydrantComponent: GKComponent {
         // Menggunakan resize: true dikombinasikan dengan anchor (1.0, 0.5) memastikan
         // SpriteKit memperluas canvas ke arah kiri (air memanjang) tanpa menggeser badan hydrant di kanan.
         let animate = SKAction.animate(with: textures, timePerFrame: 0.15, resize: true, restore: false)
-        let sprayDuration = SKAction.repeat(animate, count: 4) // Menyemprot sebanyak 4 siklus bolak-balik
+        let sprayDuration = SKAction.repeat(animate, count: 20)
         
         let removeWater = SKAction.run { [weak water, weak spriteNode] in
             water?.physicsBody?.categoryBitMask = 0

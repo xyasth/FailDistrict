@@ -31,14 +31,16 @@ final class TreeObstacleComponent: GKComponent {
         (scene as? GameScene)?.playSFX("sfx_fall.mp3")
 
         let fall = SKAction.rotate(toAngle: (.pi / 2), duration: 0.45, shortestUnitArc: true)
+        // rotates 90 degrees (lying flat on ground)
         fall.timingMode = .easeIn
 
+        // after landing, make it safe
         let becomePassive = SKAction.run { [weak self] in
             self?.makeTreePassive()
         }
 
         treePivotNode.run(SKAction.sequence([fall, becomePassive]))
-        triggerNode?.removeFromParent()
+        triggerNode?.removeFromParent() // trigger zone disappears
         triggerNode = nil
     }
 

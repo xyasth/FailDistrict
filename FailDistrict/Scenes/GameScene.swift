@@ -29,6 +29,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     enum GameState {
         case playing
         case dead
+        case won
     }
     
     var playerEntity: PlayerEntity!
@@ -338,10 +339,10 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
             return
         }
         
-        if event.keyCode == 53 {
-            toggleGamePause()
-            return
-        }
+        if gameState == .playing && event.keyCode == 53 {
+                    toggleGamePause()
+                    return
+                }
         
         if !self.isPaused {
             playerControl?.handleKeyDown(event.keyCode)
@@ -482,22 +483,31 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         guard let scene = GameScene(fileNamed: level.sceneFileName) else { return nil }
         scene.scaleMode = self.scaleMode
         scene.levelID = level
+        
+//        scene.isMusicEnabled = self.isMusicEnabled
+//        scene.isSFXEnabled = self.isSFXEnabled
+        
         return scene
     }
     
     private func transitionToNextLevel() {
-        guard !isTransitioningLevel, gameState == .playing else { return }
-        guard let nextLevel = levelID.next, let view = self.view else { return }
-        guard let nextScene = makeScene(for: nextLevel) else { return }
-        
-        isTransitioningLevel = true
-        playerControl?.isMovingLeft = false
-        playerControl?.isMovingRight = false
-        playerEntity.spriteNode.physicsBody?.velocity = .zero
-        
-        let fadeTransition = SKTransition.fade(with: .black, duration: 1.0)
-        view.presentScene(nextScene, transition: fadeTransition)
-    }
+            guard !isTransitioningLevel, gameState == .playing else { return }
+            
+            if let nextLevel = levelID.next, let view = self.view {
+                guard let nextScene = makeScene(for: nextLevel) else { return }
+                
+                isTransitioningLevel = true
+                playerControl?.isMovingLeft = false
+                playerControl?.isMovingRight = false
+                playerEntity.spriteNode.physicsBody?.velocity = .zero
+                
+                let fadeTransition = SKTransition.fade(with: .black, duration: 1.0)
+                view.presentScene(nextScene, transition: fadeTransition)
+                
+            } else {
+                triggerGameWin()
+            }
+        }
     
     
     private func handleHydrantTriggerContact(_ maskA: UInt32, _ maskB: UInt32, nodeA: SKNode?, nodeB: SKNode?) -> Bool {
@@ -639,7 +649,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                 
             promptSprite.name = "restartLabel"
                 
-                promptSprite.position = CGPoint(x: 0, y: 120)
+                promptSprite.position = CGPoint(x: 0, y: 40)
                 promptSprite.zPosition = 999
                 
                 promptSprite.setScale(1.2)
@@ -659,7 +669,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     
     private func restartScene() {
         guard let view = self.view else { return }
-        if let scene = makeScene(for: .level1) {
+        if let scene = makeScene(for: self.levelID) {
             view.presentScene(scene, transition: SKTransition.fade(withDuration: 0.4))
         }
     }
@@ -731,11 +741,20 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         let location = event.location(in: self)
         let touchedNode = atPoint(location)
         
-        // Cek klik tombol pause di pojok (saat game berjalan)
-        if touchedNode.name == "pause_button" {
-            toggleGamePause()
+        if gameState == .won {
+        if touchedNode.name == "back_home_win_button" {
+            goToMainMenu()
+            }
             return
         }
+        
+        // Cek klik tombol pause di pojok (saat game berjalan)
+        if gameState == .playing {
+                    if touchedNode.name == "pause_button" {
+                        toggleGamePause()
+                        return
+                    }
+                }
     }
     
     // FUNGSI: KONTROL STATUS PAUSE & VISUALISASI
@@ -771,6 +790,48 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
             streetLampComponents.append(component)
         }
     }
+    
+    private func showWinScreen() {
+            guard let cameraNode = cameraNode else { return }
+            
+            let backdrop = SKSpriteNode(color: NSColor.black.withAlphaComponent(0.7), size: self.size)
+            backdrop.position = CGPoint.zero
+            backdrop.zPosition = 998
+            cameraNode.addChild(backdrop)
+            
+            let endSprite = SKSpriteNode(imageNamed: "the_end_image")
+            endSprite.position = CGPoint(x: 0, y: 70)
+            endSprite.zPosition = 999
+            // endSprite.setScale(1.2) // (Opsional) Buka ini jika gambar dari desainernya terlalu kecil
+            cameraNode.addChild(endSprite)
+            
+            let winButton = SKSpriteNode(imageNamed: "back_home_image")
+            winButton.name = "back_home_win_button"
+            winButton.position = CGPoint(x: 0, y: -70)
+            winButton.zPosition = 999
+        winButton.setScale(0.8)
+            cameraNode.addChild(winButton)
+        }
+    
+    private func triggerGameWin() {
+            guard gameState == .playing else { return }
+            gameState = .won
+            
+            stopBackgroundMusic()
+            // Opsional: playSFX("sfx_win.mp3") jika ada
+            
+            // Hentikan karakter secara total
+            if let control = playerControl {
+                control.isMovingLeft  = false
+                control.isMovingRight = false
+                control.isGrounded    = false
+            }
+            playerEntity.spriteNode.physicsBody?.isDynamic = false
+            playerEntity.spriteNode.physicsBody?.velocity  = .zero
+            playerEntity.spriteNode.removeAllActions() // Hentikan animasi lari
+            
+            showWinScreen()
+        }
     
     override func willMove(from view: SKView) {
         pauseMenuHostingView?.removeFromSuperview()

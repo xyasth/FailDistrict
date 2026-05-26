@@ -483,6 +483,10 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         guard let scene = GameScene(fileNamed: level.sceneFileName) else { return nil }
         scene.scaleMode = self.scaleMode
         scene.levelID = level
+        
+//        scene.isMusicEnabled = self.isMusicEnabled
+//        scene.isSFXEnabled = self.isSFXEnabled
+        
         return scene
     }
     

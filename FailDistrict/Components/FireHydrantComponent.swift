@@ -104,7 +104,7 @@ final class FireHydrantComponent: GKComponent {
         
         let loopTextures = [SKTexture(imageNamed: "4"), SKTexture(imageNamed: "5")]
         let loopOnce = SKAction.animate(with: loopTextures, timePerFrame: 0.1, resize: true, restore: false)
-        let loopPhase = SKAction.repeat(loopOnce, count: 28)
+        let loopPhase = SKAction.repeat(loopOnce, count: 16)
         let endFrame = SKAction.animate(with: [SKTexture(imageNamed: "6")], timePerFrame: 0.1, resize: true, restore: false)
         let phase2 = SKAction.sequence([loopPhase, endFrame])
         

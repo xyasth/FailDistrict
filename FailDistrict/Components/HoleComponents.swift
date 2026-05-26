@@ -8,12 +8,16 @@
 import SpriteKit
 import GameplayKit
 
-// MARK: - 1. Standard Hole
+// MARK: - Base Hole
+
 class HoleComponent: GKComponent, Contactable {
+    
+    // MARK: State
     let node: SKSpriteNode
     weak var scene: GameScene?
-    var isTriggered = false
+    private(set) var isTriggered = false
     
+    // MARK: Init
     init(node: SKSpriteNode, scene: GameScene) {
         self.node = node
         self.scene = scene
@@ -22,142 +26,163 @@ class HoleComponent: GKComponent, Contactable {
     
     required init?(coder: NSCoder) { fatalError() }
     
+    // MARK: Contactable (unused — kill logic is position-polled, not contact-driven)
     func didBeginContact(with other: GKEntity?, contact: SKPhysicsContact) {}
     func didEndContact(with other: GKEntity?, contact: SKPhysicsContact) {}
     
+    // MARK: Update
     override func update(deltaTime seconds: TimeInterval) {
         guard !isTriggered else { return }
         guard let player = scene?.playerEntity?.spriteNode else { return }
         
-        // Horizontal check
-        let safeMargin = min(45.0, node.size.width * 0.2)
-        let holeLeftEdge  = node.position.x - (node.size.width  / 2) + safeMargin
-        let holeRightEdge = node.position.x + (node.size.width  / 2) - safeMargin
+        guard isPlayerOverHole(player) else { return }
+        guard isPlayerAtHoleLevel(player) else { return }
         
-        guard player.position.x > holeLeftEdge,
-              player.position.x < holeRightEdge else { return }
-        
-        // Use the player's bottom edge, not their center
-        let playerBottom = player.position.y - (player.size.height / 2)
-        let holeTop = node.position.y + (node.size.height / 2)
-        
-        // Player feet must be at or below the hole surface
-        guard playerBottom <= holeTop + 4 else { return }
-        
-        // If the player is moving upward, they jumped over — let them pass
+        // Players ascending through a jump pass safely over the hole.
         let dy = player.physicsBody?.velocity.dy ?? 0
         guard dy <= 0 else { return }
         
         triggerFall(for: player)
     }
     
-    fileprivate func triggerFall(for playerNode: SKSpriteNode) {
+    // MARK: Spatial helpers
+    
+    // True when the player's centre is at least playerWidth/3 inside both hole edges,
+    // so a glancing one-pixel contact at the rim never triggers a fall.
+    private func isPlayerOverHole(_ player: SKSpriteNode) -> Bool {
+        let inset     = player.size.width / 3
+        let leftEdge  = node.position.x - node.size.width / 2 + inset
+        let rightEdge = node.position.x + node.size.width / 2 - inset
+        return player.position.x > leftEdge && player.position.x < rightEdge
+    }
+    
+    // True when the player's feet are at or just below the hole's top surface.
+    // This guards against triggering the fall while the player is airborne above the hole.
+    private func isPlayerAtHoleLevel(_ player: SKSpriteNode) -> Bool {
+        let playerFeet = player.position.y - player.size.height / 2
+        let holeTop    = node.position.y  + node.size.height / 2
+        return playerFeet <= holeTop + 4
+    }
+    
+    // MARK: Fall sequence
+    func triggerFall(for playerNode: SKSpriteNode) {
+        guard !isTriggered else { return }
         isTriggered = true
         
-        // Remove ground collision and pull down
-        playerNode.physicsBody?.collisionBitMask &= ~PhysicsCategory.ground
-        playerNode.physicsBody?.velocity.dy = -400
-        playerNode.physicsBody?.velocity.dx = 0
+        scene?.playSFX("sfx_manhole.mp3")
+        
+        // Clear jump state immediately so executeJump() cannot fire while falling.
+        // This prevents it from fighting velocity.dy = -400 and crashing the physics engine.
+        if let control = scene?.playerControl {
+            control.isMovingLeft    = false
+            control.isMovingRight   = false
+            control.currentJumpBuffer  = 0
+            control.currentCoyoteTime  = 0
+        }
+        
+        // Zero both masks: collisionBitMask lets the player fall through ground,
+        // contactTestBitMask stops allContactedBodies() from reporting ground contact
+        // so checkPlayerGroundedState() never sets isGrounded = true during the fall.
+        playerNode.physicsBody?.collisionBitMask   = PhysicsCategory.none
+        playerNode.physicsBody?.contactTestBitMask = PhysicsCategory.none
+        playerNode.physicsBody?.velocity           = CGVector(dx: 0, dy: -400)
         playerNode.zPosition = 0
         
-        let wait = SKAction.wait(forDuration: 0.2)
-        let freeze = SKAction.run {
-            playerNode.physicsBody?.isDynamic = false
-            playerNode.physicsBody?.velocity = .zero
+        let fall    = SKAction.wait(forDuration: 0.25)
+        let freeze  = SKAction.run { [weak playerNode] in
+            playerNode?.physicsBody?.isDynamic = false
+            playerNode?.physicsBody?.velocity  = .zero
         }
-        let killPlayer = SKAction.run { [weak self] in
-            self?.scene?.triggerHoleDeath() // Calls FailDistrict's Game Over
-        }
+        let fadeOut = SKAction.fadeOut(withDuration: 0.15)
+        let die     = SKAction.run { [weak self] in self?.scene?.triggerHoleDeath() }
         
-        playerNode.run(SKAction.sequence([wait, freeze, SKAction.fadeOut(withDuration: 0.1), killPlayer]))
+        playerNode.run(SKAction.sequence([fall, freeze, fadeOut, die]))
     }
 }
 
-// MARK: - 2. Moving Hole
+// MARK: - Moving Hole
+
 class MovingHoleComponent: HoleComponent {
-    var originalX: CGFloat = 0
-    let maxSlideDistance: CGFloat = 200.0
-    weak var frontVisualNode: SKNode?
+    
+    private let originalX: CGFloat
+    private let maxSlideDistance: CGFloat = 200
+    private weak var frontVisualNode: SKNode?
     
     override init(node: SKSpriteNode, scene: GameScene) {
+        self.originalX = node.position.x          // must be set before super.init
         super.init(node: node, scene: scene)
-        self.originalX = node.position.x
         
-        for child in scene.children where child.name == "MHole" {
-            if abs(child.position.x - node.position.x) < 5 && abs(child.position.y - node.position.y) < 5 {
-                self.frontVisualNode = child
-                break
-            }
+        frontVisualNode = scene.children.first {
+            $0.name == "MHole"
+            && abs($0.position.x - node.position.x) < 5
+            && abs($0.position.y - node.position.y) < 5
         }
     }
+    
     required init?(coder: NSCoder) { fatalError() }
     
     override func update(deltaTime seconds: TimeInterval) {
         super.update(deltaTime: seconds)
         guard !isTriggered else { return }
         
-        if let player = scene?.playerEntity?.spriteNode, let velocity = player.physicsBody?.velocity {
-            let distanceX = player.position.x - node.position.x
-            let distanceY = player.position.y - node.position.y
-            
-            if distanceY > 40 && (distanceX > -300 && distanceX < 0) && velocity.dx > 0 {
-                let predictedX = player.position.x + (velocity.dx * 0.3)
-                let step = 450.0 * CGFloat(seconds)
-                
-                if node.position.x < predictedX && node.position.x < (originalX + maxSlideDistance) {
-                    node.position.x += step
-                    frontVisualNode?.position.x += step
-                }
-            }
-        }
+        guard let player   = scene?.playerEntity?.spriteNode,
+              let velocity = player.physicsBody?.velocity else { return }
+        
+        let distanceX = player.position.x - node.position.x
+        
+        // Only slide while the player is genuinely airborne (|dy| > 50 filters out
+        // the near-zero dy of normal walking, preventing the hole from chasing on foot).
+        guard abs(velocity.dy) > 50 else { return }
+        
+        // Slide only when the player is to the left and moving right toward the hole.
+        guard distanceX > -300, distanceX < 0, velocity.dx > 0 else { return }
+        
+        // Chase the player's predicted landing spot but don't exceed maxSlideDistance.
+        let predictedX = player.position.x + velocity.dx * 0.3
+        guard node.position.x < predictedX,
+              node.position.x < originalX + maxSlideDistance else { return }
+        
+        let step = 450 * CGFloat(seconds)
+        node.position.x          += step
+        frontVisualNode?.position.x += step
     }
 }
 
-// MARK: - 3. Chasing Hole
+// MARK: - Chasing Hole
+
 class ChaseHoleComponent: HoleComponent {
-    var originalX: CGFloat = 0
-    let aggroRadius: CGFloat = 600.0
-    weak var frontVisualNode: SKNode?
+    
+    private let originalX: CGFloat
+    private let aggroRadius: CGFloat = 600
+    private weak var frontVisualNode: SKNode?
     
     override init(node: SKSpriteNode, scene: GameScene) {
+        self.originalX = node.position.x          // must be set before super.init
         super.init(node: node, scene: scene)
-        self.originalX = node.position.x
         
-        for child in scene.children where child.name == "CHole" {
-            if abs(child.position.x - node.position.x) < 5 && abs(child.position.y - node.position.y) < 5 {
-                self.frontVisualNode = child
-                break
-            }
+        frontVisualNode = scene.children.first {
+            $0.name == "CHole"
+            && abs($0.position.x - node.position.x) < 5
+            && abs($0.position.y - node.position.y) < 5
         }
     }
+    
     required init?(coder: NSCoder) { fatalError() }
     
     override func update(deltaTime seconds: TimeInterval) {
         super.update(deltaTime: seconds)
         guard !isTriggered, let player = scene?.playerEntity?.spriteNode else { return }
         
-        let distanceToOriginal = abs(player.position.x - originalX)
-        if distanceToOriginal <= aggroRadius {
-            let direction: CGFloat = player.position.x > node.position.x ? 1.0 : -1.0
-            let step = 180 * CGFloat(seconds) * direction
-            let newX = node.position.x + step
-            
-            if abs(newX - originalX) <= aggroRadius {
-                node.position.x = newX
-                frontVisualNode?.position.x = newX
-            }
-        }
-        /*
-         <<<Func to make the hole go back to original position>>>
-         else {
-         let distanceToHome = originalX - node.position.x
-         if abs(distanceToHome) > 1.0 {
-         let direction: CGFloat = distanceToHome > 0 ? 1.0 : -1.0
-         let step = 80.0 * CGFloat(seconds) * direction
-         node.position.x += step
-         frontVisualNode?.position.x += step
-         }
-         }
-         */
+        // Only chase while the player is within aggroRadius of the hole's origin.
+        guard abs(player.position.x - originalX) <= aggroRadius else { return }
+        
+        let direction: CGFloat = player.position.x > node.position.x ? 1 : -1
+        let newX = node.position.x + 180 * CGFloat(seconds) * direction
+        
+        // Respect the aggro boundary so the hole never wanders too far from home.
+        guard abs(newX - originalX) <= aggroRadius else { return }
+        
+        node.position.x             = newX
+        frontVisualNode?.position.x = newX
     }
 }

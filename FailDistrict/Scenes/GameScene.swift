@@ -483,9 +483,6 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         scene.scaleMode = self.scaleMode
         scene.levelID = level
         
-        //        scene.isMusicEnabled = self.isMusicEnabled
-        //        scene.isSFXEnabled = self.isSFXEnabled
-        
         return scene
     }
     
@@ -641,6 +638,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         cameraNode.addChild(backdrop)
         
         let promptImages = ["game_over_screen_1", "game_over_screen_2", "game_over_screen_3", "game_over_screen_4"]
+
         
         let randomImageName = promptImages.randomElement() ?? "game_over_screen_1"
         

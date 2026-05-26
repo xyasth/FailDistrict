@@ -9,20 +9,37 @@ class ViewController: NSViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         
-        // Buat panggung dengan ukuran standar Mac
-        let scene = GameScene(size: CGSize(width: 1024, height: 768))
-        scene.anchorPoint = CGPoint(x: 0.5, y: 0.5)
-        scene.scaleMode = .aspectFill
-        
-        if let view = self.skView {
-            view.presentScene(scene)
+        // Membuka MainMenuScene terlebih dahulu
+        if let scene = MainMenuScene(fileNamed: "MainMenuScene") {
             
-            view.ignoresSiblingOrder = true
-            view.showsFPS = true
-            view.showsNodeCount = true
+            scene.scaleMode = .aspectFill
             
-            // X-Ray fisik dinyalakan agar mempermudah kamu mendesain level
-            view.showsPhysics = true
+            if let view = self.skView {
+                view.presentScene(scene)
+                
+                // OPTIMASI RENDER
+                // Ubah menjadi 'true' agar urutan tumpukan gambar mutlak mengikuti nilai zPosition yang sudah kita atur (100, 200, dsb)
+                view.ignoresSiblingOrder = true
+                
+                view.showsFPS = true
+                view.showsNodeCount = true
+                
+                // ESTETIKA UI
+                // Matikan garis hijau (x-ray) fisika agar tampilan Main Menu yang rapi tidak terganggu
+                view.showsPhysics = false
+            }
         }
     }
+    
+    override func viewDidAppear() {
+            super.viewDidAppear()
+            
+            // Cek apakah jendela (window) sudah ada dan pastikan belum full screen
+            if let window = self.view.window {
+                if !window.styleMask.contains(.fullScreen) {
+                    // Berikan perintah yang sama persis seperti saat user menekan tombol hijau di pojok kiri atas Mac
+                    window.toggleFullScreen(nil)
+                }
+            }
+        }
 }

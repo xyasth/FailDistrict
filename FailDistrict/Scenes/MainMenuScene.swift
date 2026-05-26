@@ -1,7 +1,6 @@
 import SpriteKit
 
 class MainMenuScene: SKScene {
-
     private var bgMusicNode: SKAudioNode?
     private var isMusicEnabled = true
 
@@ -76,7 +75,7 @@ class MainMenuScene: SKScene {
     }
     
     private func goToGameScene() {
-        if let scene = GameScene(fileNamed: "GameScene") as? GameScene {
+        if let scene = GameScene(fileNamed: "GameScene") {
             scene.levelID = .level1
             scene.isMusicEnabled = isMusicEnabled
             scene.scaleMode = .aspectFill

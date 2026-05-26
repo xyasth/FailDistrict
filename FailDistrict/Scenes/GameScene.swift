@@ -58,6 +58,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     private var isTransitioningLevel = false
     var levelID: LevelID = .level1
     
+    private var bgMusicNode: SKAudioNode?
     private var bgMusicPlayer: AVAudioPlayer?
     private var sfxPlayers: [String: AVAudioPlayer] = [:]
     var isMusicEnabled: Bool = true
@@ -141,6 +142,19 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     }
     
     private func setupBackgroundMusic() {
+        // Replace "bgm.mp3" with the exact name of your audio file
+        let backgroundMusic = SKAudioNode(fileNamed: "background.mp3")
+        
+        // SKAudioNode loops by default, but you can explicitly ensure it's on
+        backgroundMusic.autoplayLooped = true
+        
+        // Optional: lower the volume so it doesn't overpower sound effects
+        backgroundMusic.run(SKAction.changeVolume(to: 0.5, duration: 0))
+        
+        // Add it to the scene
+        addChild(backgroundMusic)
+        
+        self.bgMusicNode = backgroundMusic
         guard let url = Bundle.main.url(forResource: "background", withExtension: "mp3"),
               let player = try? AVAudioPlayer(contentsOf: url) else { return }
         player.numberOfLoops = -1
@@ -605,15 +619,39 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     private func showRestartPrompt() {
         guard let cameraNode = cameraNode else { return }
         
-        let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
-        label.name = "restartLabel"
-        label.text = "You Died - Press R to Restart"
-        label.fontSize = 36
-        label.fontColor = .white
-        label.position = CGPoint(x: 0, y: 120)
-        label.zPosition = 999
+        let backdrop = SKSpriteNode(color: NSColor.black.withAlphaComponent(0.7), size: self.size)
+                
+        backdrop.name = "restartBackdrop"
         
-        cameraNode.addChild(label)
+        backdrop.position = CGPoint.zero
+        backdrop.zPosition = 998
+        
+        cameraNode.addChild(backdrop)
+        
+        let promptImages = ["game_over_screen_1", "game_over_screen_2", "game_over_screen_3", "game_over_screen_4"]
+                
+        let randomImageName = promptImages.randomElement() ?? "game_over_screen_1"
+                
+        let promptSprite = SKSpriteNode(imageNamed: randomImageName)
+                
+            promptSprite.name = "restartLabel"
+                
+                promptSprite.position = CGPoint(x: 0, y: 120)
+                promptSprite.zPosition = 999
+                
+                promptSprite.setScale(1.2)
+                
+                cameraNode.addChild(promptSprite)
+        
+//        let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
+//        label.name = "restartLabel"
+//        label.text = "You Died - Press R to Restart"
+//        label.fontSize = 36
+//        label.fontColor = .white
+//        label.position = CGPoint(x: 0, y: 120)
+//        label.zPosition = 999
+//        
+//        cameraNode.addChild(label)
     }
     
     private func restartScene() {

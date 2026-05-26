@@ -30,4 +30,16 @@ class ViewController: NSViewController {
             }
         }
     }
+    
+    override func viewDidAppear() {
+            super.viewDidAppear()
+            
+            // Cek apakah jendela (window) sudah ada dan pastikan belum full screen
+            if let window = self.view.window {
+                if !window.styleMask.contains(.fullScreen) {
+                    // Berikan perintah yang sama persis seperti saat user menekan tombol hijau di pojok kiri atas Mac
+                    window.toggleFullScreen(nil)
+                }
+            }
+        }
 }

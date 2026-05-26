@@ -22,6 +22,7 @@ class ViewController: NSViewController {
                 view.ignoresSiblingOrder = true
                 
                 view.showsFPS = true
+                view.preferredFramesPerSecond = 120
                 view.showsNodeCount = true
                 
                 // ESTETIKA UI

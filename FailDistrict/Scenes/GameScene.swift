@@ -636,7 +636,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
                 
             promptSprite.name = "restartLabel"
                 
-                promptSprite.position = CGPoint(x: 0, y: 120)
+                promptSprite.position = CGPoint(x: 0, y: 50)
                 promptSprite.zPosition = 999
                 
                 promptSprite.setScale(1.2)

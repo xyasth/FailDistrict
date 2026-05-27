@@ -3,6 +3,10 @@ import AVFoundation
 
 class MainMenuScene: SKScene {
     private var bgMusicPlayer: AVAudioPlayer?
+    private var backgroundNode: SKSpriteNode?
+    private var startButtonNode: SKSpriteNode?
+    private var musicIconNode: SKSpriteNode?
+    private var soundIconNode: SKSpriteNode?
     var isMusicEnabled: Bool {
         get { UserDefaults.standard.object(forKey: "isMusicEnabled") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "isMusicEnabled") }
@@ -16,6 +20,11 @@ class MainMenuScene: SKScene {
     override func didMove(to view: SKView) {
         setupMenuLayout()
         setupBackgroundMusic()
+    }
+    
+    override func didChangeSize(_ oldSize: CGSize) {
+        super.didChangeSize(oldSize)
+        layoutMenuNodes()
     }
     
     private func setupBackgroundMusic() {
@@ -37,35 +46,48 @@ class MainMenuScene: SKScene {
         background.zPosition = -1
         background.size = self.size
         addChild(background)
+        backgroundNode = background
         
         // Start Button
         let startButton = SKSpriteNode(imageNamed: "start")
         startButton.name = "start_button"
         startButton.zPosition = 1
         startButton.setScale(0.9)
-        
-        startButton.position = CGPoint(x: size.width * 0.21, y: -size.height * 0.08)
         addChild(startButton)
-        
-        // Setting Top Right
-        let iconPadding: CGFloat = 60
-        
-        let rightEdge = size.width / 2
-        let topEdge = size.height / 2
+        startButtonNode = startButton
         
         let musicIcon = SKSpriteNode(imageNamed: "music")
         musicIcon.name = "music_toggle"
-        musicIcon.position = CGPoint(x: rightEdge - iconPadding, y: topEdge - iconPadding)
         musicIcon.setScale(0.9)
         musicIcon.alpha = isMusicEnabled ? 1.0 : 0.5
         addChild(musicIcon)
+        musicIconNode = musicIcon
         
         let soundIcon = SKSpriteNode(imageNamed: "sfx")
         soundIcon.name = "sound_toggle"
-        soundIcon.position = CGPoint(x: musicIcon.position.x - 70, y: topEdge - iconPadding)
         soundIcon.setScale(0.9)
         soundIcon.alpha = isSFXEnabled ? 1.0 : 0.5
         addChild(soundIcon)
+        soundIconNode = soundIcon
+        
+        layoutMenuNodes()
+    }
+    
+    private func layoutMenuNodes() {
+        backgroundNode?.size = size
+        
+        startButtonNode?.position = CGPoint(x: size.width * 0.21, y: -size.height * 0.08)
+        
+        let iconPadding: CGFloat = 60
+        let iconGap: CGFloat = 70
+        let rightEdge = size.width / 2
+        let topEdge = size.height / 2
+        
+        musicIconNode?.position = CGPoint(x: rightEdge - iconPadding, y: topEdge - iconPadding)
+        
+        if let musicIconNode {
+            soundIconNode?.position = CGPoint(x: musicIconNode.position.x - iconGap, y: musicIconNode.position.y)
+        }
     }
     
     // SENSOR KLIK MAC
@@ -100,7 +122,7 @@ class MainMenuScene: SKScene {
     private func goToGameScene() {
         if let scene = GameScene(fileNamed: "GameScene") {
             scene.levelID = .level1
-            scene.scaleMode = .aspectFill
+            scene.scaleMode = self.scaleMode
             let transition = SKTransition.crossFade(withDuration: 0.5)
             view?.presentScene(scene, transition: transition)
         }

@@ -12,7 +12,7 @@ class ViewController: NSViewController {
         // Membuka MainMenuScene terlebih dahulu
         if let scene = MainMenuScene(fileNamed: "MainMenuScene") {
             
-            scene.scaleMode = .aspectFill
+            scene.scaleMode = .resizeFill
             
             if let view = self.skView {
                 view.presentScene(scene)

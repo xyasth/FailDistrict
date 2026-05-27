@@ -39,6 +39,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     var hydrantEntities: [FireHydrantEntity] = []
     var cameraNode: SKCameraNode!
     var cameraController: CameraController!
+    private var pauseButtonNode: SKSpriteNode?
     
     // Referensi untuk mendapatkan ukuran batas kamera
     var mapSize: CGSize = CGSize(width: 1280, height: 800)
@@ -80,7 +81,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     override func didMove(to view: SKView) {
         physicsWorld.contactDelegate = self
         physicsWorld.gravity = CGVector(dx: 0, dy: -15.0)
-        backgroundColor = .black
+        backgroundColor = NSColor(calibratedRed: 0.71, green: 0.89, blue: 0.88, alpha: 1.0)
         
         preloadSFX()
         parseLevelFromSKS()
@@ -97,6 +98,12 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         setupBackgroundMusic()
         setupStreetLamps()
         hideTriggerNodes()
+    }
+    
+    override func didChangeSize(_ oldSize: CGSize) {
+        super.didChangeSize(oldSize)
+        rebuildCameraController()
+        layoutPauseButton()
     }
     
     private func hideTriggerNodes() {
@@ -274,7 +281,18 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         )
         
         cameraNode.position.x = playerEntity.spriteNode.position.x
-        cameraNode.position.y = self.size.height / 2
+        cameraNode.position.y = playerEntity.spriteNode.position.y
+        cameraController.update()
+    }
+    
+    private func rebuildCameraController() {
+        guard let cameraNode else { return }
+        cameraController = CameraController(
+            cameraNode: cameraNode,
+            targetNode: playerEntity.spriteNode,
+            viewSize: self.size,
+            mapSize: self.mapSize
+        )
     }
     
     private func setupHoles() {
@@ -726,13 +744,17 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         let pauseButton = SKSpriteNode(imageNamed: "pause")
         pauseButton.name = "pause_button"
         pauseButton.zPosition = 100
-        
-        let padding: CGFloat = 50
-        let xPos = (self.size.width / 2) - padding
-        let yPos = (self.size.height / 2) - padding
-        pauseButton.position = CGPoint(x: xPos, y: yPos)
-        
+        pauseButtonNode = pauseButton
+        layoutPauseButton()
         camera.addChild(pauseButton)
+    }
+    
+    private func layoutPauseButton() {
+        guard let pauseButton = pauseButtonNode else { return }
+        let padding: CGFloat = 50
+        let xPos = (size.width / 2) - padding
+        let yPos = (size.height / 2) - padding
+        pauseButton.position = CGPoint(x: xPos, y: yPos)
     }
     
     // FUNGSI: DETEKSI KLIK MOUSE (SENSOR UI)

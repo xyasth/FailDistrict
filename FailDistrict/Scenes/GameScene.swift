@@ -64,8 +64,15 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     private var bgMusicNode: SKAudioNode?
     private var bgMusicPlayer: AVAudioPlayer?
     private var sfxPlayers: [String: AVAudioPlayer] = [:]
-    var isMusicEnabled: Bool = true
-    var isSFXEnabled: Bool = true
+    var isMusicEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: "isMusicEnabled") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "isMusicEnabled") }
+    }
+    
+    var isSFXEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: "isSFXEnabled") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "isSFXEnabled") }
+    }
     
     // Variabel untuk menampung layar SwiftUI
     private var pauseMenuHostingView: NSHostingView<SwiftUIPauseMenu>?
@@ -91,7 +98,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         setupStreetLamps()
         hideTriggerNodes()
     }
-
+    
     private func hideTriggerNodes() {
         for node in children {
             guard let name = node.name else { continue }
@@ -146,26 +153,18 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     }
     
     private func setupBackgroundMusic() {
-        // Replace "bgm.mp3" with the exact name of your audio file
-        let backgroundMusic = SKAudioNode(fileNamed: "background.mp3")
-        
-        // SKAudioNode loops by default, but you can explicitly ensure it's on
-        backgroundMusic.autoplayLooped = true
-        
-        // Optional: lower the volume so it doesn't overpower sound effects
-        backgroundMusic.run(SKAction.changeVolume(to: 0.5, duration: 0))
-        
-        // Add it to the scene
-        addChild(backgroundMusic)
-        
-        self.bgMusicNode = backgroundMusic
         guard let url = Bundle.main.url(forResource: "background", withExtension: "mp3"),
               let player = try? AVAudioPlayer(contentsOf: url) else { return }
-        player.numberOfLoops = -1
+        
+        player.numberOfLoops = -1 // Looping terus-menerus
+        
+        // Atur volume awal sesuai memori UserDefaults
         player.volume = isMusicEnabled ? 0.5 : 0.0
+        
         player.prepareToPlay()
-        if isMusicEnabled { player.play() }
-        bgMusicPlayer = player
+        player.play() // Biarkan selalu play di background, kita hanya memanipulasi volumenya
+        
+        self.bgMusicPlayer = player
     }
     
     private func setupPlayer() {
@@ -340,9 +339,9 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         }
         
         if gameState == .playing && event.keyCode == 53 {
-                    toggleGamePause()
-                    return
-                }
+            toggleGamePause()
+            return
+        }
         
         if !self.isPaused {
             playerControl?.handleKeyDown(event.keyCode)
@@ -484,30 +483,27 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         scene.scaleMode = self.scaleMode
         scene.levelID = level
         
-//        scene.isMusicEnabled = self.isMusicEnabled
-//        scene.isSFXEnabled = self.isSFXEnabled
-        
         return scene
     }
     
     private func transitionToNextLevel() {
-            guard !isTransitioningLevel, gameState == .playing else { return }
+        guard !isTransitioningLevel, gameState == .playing else { return }
+        
+        if let nextLevel = levelID.next, let view = self.view {
+            guard let nextScene = makeScene(for: nextLevel) else { return }
             
-            if let nextLevel = levelID.next, let view = self.view {
-                guard let nextScene = makeScene(for: nextLevel) else { return }
-                
-                isTransitioningLevel = true
-                playerControl?.isMovingLeft = false
-                playerControl?.isMovingRight = false
-                playerEntity.spriteNode.physicsBody?.velocity = .zero
-                
-                let fadeTransition = SKTransition.fade(with: .black, duration: 1.0)
-                view.presentScene(nextScene, transition: fadeTransition)
-                
-            } else {
-                triggerGameWin()
-            }
+            isTransitioningLevel = true
+            playerControl?.isMovingLeft = false
+            playerControl?.isMovingRight = false
+            playerEntity.spriteNode.physicsBody?.velocity = .zero
+            
+            let fadeTransition = SKTransition.fade(with: .black, duration: 1.0)
+            view.presentScene(nextScene, transition: fadeTransition)
+            
+        } else {
+            triggerGameWin()
         }
+    }
     
     
     private func handleHydrantTriggerContact(_ maskA: UInt32, _ maskB: UInt32, nodeA: SKNode?, nodeB: SKNode?) -> Bool {
@@ -633,7 +629,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         guard let cameraNode = cameraNode else { return }
         
         let backdrop = SKSpriteNode(color: NSColor.black.withAlphaComponent(0.7), size: self.size)
-                
+        
         backdrop.name = "restartBackdrop"
         
         backdrop.position = CGPoint.zero
@@ -642,34 +638,35 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         cameraNode.addChild(backdrop)
         
         let promptImages = ["game_over_screen_1", "game_over_screen_2", "game_over_screen_3", "game_over_screen_4"]
-                
-        let randomImageName = promptImages.randomElement() ?? "game_over_screen_1"
-                
-        let promptSprite = SKSpriteNode(imageNamed: randomImageName)
-                
-            promptSprite.name = "restartLabel"
-                
-                promptSprite.position = CGPoint(x: 0, y: 40)
-                promptSprite.zPosition = 999
-                
-                promptSprite.setScale(1.2)
-                
-                cameraNode.addChild(promptSprite)
+
         
-//        let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
-//        label.name = "restartLabel"
-//        label.text = "You Died - Press R to Restart"
-//        label.fontSize = 36
-//        label.fontColor = .white
-//        label.position = CGPoint(x: 0, y: 120)
-//        label.zPosition = 999
-//        
-//        cameraNode.addChild(label)
+        let randomImageName = promptImages.randomElement() ?? "game_over_screen_1"
+        
+        let promptSprite = SKSpriteNode(imageNamed: randomImageName)
+        
+        promptSprite.name = "restartLabel"
+        
+        promptSprite.position = CGPoint(x: 0, y: 40)
+        promptSprite.zPosition = 999
+        
+        promptSprite.setScale(1.2)
+        
+        cameraNode.addChild(promptSprite)
+        
+        //        let label = SKLabelNode(fontNamed: "AvenirNext-Bold")
+        //        label.name = "restartLabel"
+        //        label.text = "You Died - Press R to Restart"
+        //        label.fontSize = 36
+        //        label.fontColor = .white
+        //        label.position = CGPoint(x: 0, y: 120)
+        //        label.zPosition = 999
+        //
+        //        cameraNode.addChild(label)
     }
     
     private func restartScene() {
         guard let view = self.view else { return }
-        if let scene = makeScene(for: .level1) {
+        if let scene = makeScene(for: self.levelID) {
             view.presentScene(scene, transition: SKTransition.fade(withDuration: 0.4))
         }
     }
@@ -701,11 +698,13 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
             
             // Logika untuk tombol Music
             onToggleMusic: { [weak self] isOn in
-                self?.isMusicEnabled = isOn
+                self?.isMusicEnabled = isOn // Akan otomatis tersimpan ke memori permanen
+                
                 if isOn {
+                    // Nyalakan dengan fade perlahan
                     self?.bgMusicPlayer?.setVolume(0.5, fadeDuration: 0.5)
-                    if self?.bgMusicPlayer?.isPlaying == false { self?.bgMusicPlayer?.play() }
                 } else {
+                    // Matikan dengan fade perlahan
                     self?.bgMusicPlayer?.setVolume(0.0, fadeDuration: 0.5)
                 }
             }
@@ -742,19 +741,19 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
         let touchedNode = atPoint(location)
         
         if gameState == .won {
-        if touchedNode.name == "back_home_win_button" {
-            goToMainMenu()
+            if touchedNode.name == "back_home_win_button" {
+                goToMainMenu()
             }
             return
         }
         
         // Cek klik tombol pause di pojok (saat game berjalan)
         if gameState == .playing {
-                    if touchedNode.name == "pause_button" {
-                        toggleGamePause()
-                        return
-                    }
-                }
+            if touchedNode.name == "pause_button" {
+                toggleGamePause()
+                return
+            }
+        }
     }
     
     // FUNGSI: KONTROL STATUS PAUSE & VISUALISASI
@@ -783,7 +782,7 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
             guard sprite.name?.hasPrefix("strit_lamp") == true else { return nil }
             return sprite
         }
-
+        
         // For each lamp node found, create a component and store it
         for lampNode in lampNodes {
             let component = StreetLampComponent(lampNode: lampNode)
@@ -792,46 +791,46 @@ class GameScene: SKScene, SKPhysicsContactDelegate {
     }
     
     private func showWinScreen() {
-            guard let cameraNode = cameraNode else { return }
-            
-            let backdrop = SKSpriteNode(color: NSColor.black.withAlphaComponent(0.7), size: self.size)
-            backdrop.position = CGPoint.zero
-            backdrop.zPosition = 998
-            cameraNode.addChild(backdrop)
-            
-            let endSprite = SKSpriteNode(imageNamed: "the_end_image")
-            endSprite.position = CGPoint(x: 0, y: 70)
-            endSprite.zPosition = 999
-            // endSprite.setScale(1.2) // (Opsional) Buka ini jika gambar dari desainernya terlalu kecil
-            cameraNode.addChild(endSprite)
-            
-            let winButton = SKSpriteNode(imageNamed: "back_home_image")
-            winButton.name = "back_home_win_button"
-            winButton.position = CGPoint(x: 0, y: -70)
-            winButton.zPosition = 999
+        guard let cameraNode = cameraNode else { return }
+        
+        let backdrop = SKSpriteNode(color: NSColor.black.withAlphaComponent(0.7), size: self.size)
+        backdrop.position = CGPoint.zero
+        backdrop.zPosition = 998
+        cameraNode.addChild(backdrop)
+        
+        let endSprite = SKSpriteNode(imageNamed: "the_end_image")
+        endSprite.position = CGPoint(x: 0, y: 70)
+        endSprite.zPosition = 999
+        // endSprite.setScale(1.2) // (Opsional) Buka ini jika gambar dari desainernya terlalu kecil
+        cameraNode.addChild(endSprite)
+        
+        let winButton = SKSpriteNode(imageNamed: "back_home_image")
+        winButton.name = "back_home_win_button"
+        winButton.position = CGPoint(x: 0, y: -70)
+        winButton.zPosition = 999
         winButton.setScale(0.8)
-            cameraNode.addChild(winButton)
-        }
+        cameraNode.addChild(winButton)
+    }
     
     private func triggerGameWin() {
-            guard gameState == .playing else { return }
-            gameState = .won
-            
-            stopBackgroundMusic()
-            // Opsional: playSFX("sfx_win.mp3") jika ada
-            
-            // Hentikan karakter secara total
-            if let control = playerControl {
-                control.isMovingLeft  = false
-                control.isMovingRight = false
-                control.isGrounded    = false
-            }
-            playerEntity.spriteNode.physicsBody?.isDynamic = false
-            playerEntity.spriteNode.physicsBody?.velocity  = .zero
-            playerEntity.spriteNode.removeAllActions() // Hentikan animasi lari
-            
-            showWinScreen()
+        guard gameState == .playing else { return }
+        gameState = .won
+        
+        stopBackgroundMusic()
+        // Opsional: playSFX("sfx_win.mp3") jika ada
+        
+        // Hentikan karakter secara total
+        if let control = playerControl {
+            control.isMovingLeft  = false
+            control.isMovingRight = false
+            control.isGrounded    = false
         }
+        playerEntity.spriteNode.physicsBody?.isDynamic = false
+        playerEntity.spriteNode.physicsBody?.velocity  = .zero
+        playerEntity.spriteNode.removeAllActions() // Hentikan animasi lari
+        
+        showWinScreen()
+    }
     
     override func willMove(from view: SKView) {
         pauseMenuHostingView?.removeFromSuperview()

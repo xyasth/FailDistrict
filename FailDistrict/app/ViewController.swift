@@ -12,7 +12,7 @@ class ViewController: NSViewController {
         // Membuka MainMenuScene terlebih dahulu
         if let scene = MainMenuScene(fileNamed: "MainMenuScene") {
             
-            scene.scaleMode = .resizeFill
+            scene.scaleMode = .aspectFill
             
             if let view = self.skView {
                 view.presentScene(scene)
@@ -22,7 +22,6 @@ class ViewController: NSViewController {
                 view.ignoresSiblingOrder = true
                 
                 view.showsFPS = true
-                view.preferredFramesPerSecond = 120
                 view.showsNodeCount = true
                 
                 // ESTETIKA UI

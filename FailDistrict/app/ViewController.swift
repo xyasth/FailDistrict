@@ -23,6 +23,7 @@ class ViewController: NSViewController {
                 
                 view.showsFPS = true
                 view.showsNodeCount = true
+                view.preferredFramesPerSecond = 120
                 
                 // ESTETIKA UI
                 // Matikan garis hijau (x-ray) fisika agar tampilan Main Menu yang rapi tidak terganggu

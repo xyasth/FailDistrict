@@ -12,7 +12,7 @@ class ViewController: NSViewController {
         // Membuka MainMenuScene terlebih dahulu
         if let scene = MainMenuScene(fileNamed: "MainMenuScene") {
             
-            scene.scaleMode = .aspectFill
+            scene.scaleMode = .resizeFill
             
             if let view = self.skView {
                 view.presentScene(scene)
@@ -21,8 +21,8 @@ class ViewController: NSViewController {
                 // Ubah menjadi 'true' agar urutan tumpukan gambar mutlak mengikuti nilai zPosition yang sudah kita atur (100, 200, dsb)
                 view.ignoresSiblingOrder = true
                 
-                view.showsFPS = true
-                view.showsNodeCount = true
+//                view.showsFPS = true
+//                view.showsNodeCount = true
                 view.preferredFramesPerSecond = 120
                 
                 // ESTETIKA UI

@@ -8,6 +8,7 @@
 
 /* Begin PBXFileReference section */
 		D580151E2FADD4D90058E9E5 /* FailDistrict.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FailDistrict.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D58D4C012FD805860078E4F6 /* FailDistrict ios.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "FailDistrict ios.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -17,6 +18,13 @@
 				Info.plist,
 			);
 			target = D580151D2FADD4D90058E9E5 /* FailDistrict */;
+		};
+		D58D4C152FD805870078E4F6 /* Exceptions for "FailDistrict ios" folder in "FailDistrict ios" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = D58D4C002FD805860078E4F6 /* FailDistrict ios */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -29,10 +37,30 @@
 			path = FailDistrict;
 			sourceTree = "<group>";
 		};
+		D58D4C022FD805860078E4F6 /* FailDistrict ios */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D58D4C152FD805870078E4F6 /* Exceptions for "FailDistrict ios" folder in "FailDistrict ios" target */,
+			);
+			path = "FailDistrict ios";
+			sourceTree = "<group>";
+		};
+		D58D4C1A2FD805C00078E4F6 /* FailDistrict share */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = "FailDistrict share";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		D580151B2FADD4D90058E9E5 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D58D4BFE2FD805860078E4F6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -45,7 +73,9 @@
 		D58015152FADD4D90058E9E5 = {
 			isa = PBXGroup;
 			children = (
+				D58D4C1A2FD805C00078E4F6 /* FailDistrict share */,
 				D58015202FADD4D90058E9E5 /* FailDistrict */,
+				D58D4C022FD805860078E4F6 /* FailDistrict ios */,
 				D580151F2FADD4D90058E9E5 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -54,6 +84,7 @@
 			isa = PBXGroup;
 			children = (
 				D580151E2FADD4D90058E9E5 /* FailDistrict.app */,
+				D58D4C012FD805860078E4F6 /* FailDistrict ios.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -75,12 +106,36 @@
 			);
 			fileSystemSynchronizedGroups = (
 				D58015202FADD4D90058E9E5 /* FailDistrict */,
+				D58D4C1A2FD805C00078E4F6 /* FailDistrict share */,
 			);
 			name = FailDistrict;
 			packageProductDependencies = (
 			);
 			productName = FailDistrict;
 			productReference = D580151E2FADD4D90058E9E5 /* FailDistrict.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D58D4C002FD805860078E4F6 /* FailDistrict ios */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D58D4C162FD805870078E4F6 /* Build configuration list for PBXNativeTarget "FailDistrict ios" */;
+			buildPhases = (
+				D58D4BFD2FD805860078E4F6 /* Sources */,
+				D58D4BFE2FD805860078E4F6 /* Frameworks */,
+				D58D4BFF2FD805860078E4F6 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D58D4C022FD805860078E4F6 /* FailDistrict ios */,
+				D58D4C1A2FD805C00078E4F6 /* FailDistrict share */,
+			);
+			name = "FailDistrict ios";
+			packageProductDependencies = (
+			);
+			productName = "FailDistrict ios";
+			productReference = D58D4C012FD805860078E4F6 /* FailDistrict ios.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -90,11 +145,14 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2640;
+				LastSwiftUpdateCheck = 2650;
 				LastUpgradeCheck = 2650;
 				TargetAttributes = {
 					D580151D2FADD4D90058E9E5 = {
 						CreatedOnToolsVersion = 26.4.1;
+					};
+					D58D4C002FD805860078E4F6 = {
+						CreatedOnToolsVersion = 26.5;
 					};
 				};
 			};
@@ -113,6 +171,7 @@
 			projectRoot = "";
 			targets = (
 				D580151D2FADD4D90058E9E5 /* FailDistrict */,
+				D58D4C002FD805860078E4F6 /* FailDistrict ios */,
 			);
 		};
 /* End PBXProject section */
@@ -125,10 +184,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D58D4BFF2FD805860078E4F6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		D580151A2FADD4D90058E9E5 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D58D4BFD2FD805860078E4F6 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -271,7 +344,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_TEAM = 66Y72SCGGG;
+				DEVELOPMENT_TEAM = U9439RS2P4;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
@@ -308,7 +381,7 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
-				DEVELOPMENT_TEAM = 66Y72SCGGG;
+				DEVELOPMENT_TEAM = U9439RS2P4;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
@@ -336,6 +409,75 @@
 			};
 			name = Release;
 		};
+		D58D4C172FD805870078E4F6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = U9439RS2P4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "FailDistrict ios/Info.plist";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.Xysth.FailDistrict-ios";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D58D4C182FD805870078E4F6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = U9439RS2P4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "FailDistrict ios/Info.plist";
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIMainStoryboardFile = Main;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.Xysth.FailDistrict-ios";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -353,6 +495,15 @@
 			buildConfigurations = (
 				D58015332FADD4DA0058E9E5 /* Debug */,
 				D58015342FADD4DA0058E9E5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D58D4C162FD805870078E4F6 /* Build configuration list for PBXNativeTarget "FailDistrict ios" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D58D4C172FD805870078E4F6 /* Debug */,
+				D58D4C182FD805870078E4F6 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
